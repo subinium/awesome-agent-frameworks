@@ -1,5 +1,7 @@
 # Awesome Agent Frameworks
 
+**English** | [中文](README_CN.md) | [日本語](README_JA.md) | [한국어](README_KO.md)
+
 An architecture-focused guide to the open-source personal AI agent ecosystem (the "Claw" family).
 
 Not a link dump. Each entry explains **what problem it solves, how it solves it, and why that approach matters**.
@@ -26,6 +28,7 @@ Not a link dump. Each entry explains **what problem it solves, how it solves it,
   - [LLM Provider Strategy](#llm-provider-strategy)
   - [Memory & Learning](#memory--learning)
   - [Deployment Targets](#deployment-targets)
+- [By Popularity](#by-popularity)
 - [Decision Framework](#decision-framework)
 - [Contributing](#contributing)
 
@@ -581,7 +584,7 @@ Sorted by GitHub stars (live badges above, snapshot below for reference).
 → **ClawDroid** (native APK) or **DroidClaw** (ADB automation)
 
 ### "I need Chinese platform support"
-→ **AstrBot** (QQ, WeChat, DingTalk, Feishu) or **MicroClaw** (14+ including Chinese)
+→ **AstrBot** (QQ, WeChat Work, DingTalk, Feishu) or **MicroClaw** (16 adapters including Chinese platforms)
 
 ---
 
