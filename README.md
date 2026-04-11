@@ -128,7 +128,7 @@ This guide maps that design space.
 
 > **Concept**: Container-sandboxed assistant with a small core. No config files — you fork the source and modify it directly via Claude Code.
 
-**Architecture**: ~20 core TypeScript source files in `src/` (70+ files total including tests, skills, config). Each chat session gets its own Docker container (or Apple Container on macOS for near-instant startup). Credential handling via OneCLI Agent Vault keeps API keys outside containers. State is filesystem-based IPC (JSON files in `data/ipc/{group}/`). Primarily Claude-based via Agent SDK, but also supports local models via Ollama with an API proxy.
+**Architecture**: ~20 core TypeScript source files in `src/` (70+ files total including tests and skills). Each chat session gets its own Docker container (or Apple Container on macOS for near-instant startup). Credential handling via OneCLI Agent Vault keeps API keys outside containers. State is filesystem-based IPC (JSON files in `data/ipc/{group}/`). Primarily Claude-based via Agent SDK, but also supports local models via Ollama with an API proxy.
 
 **Key Trade-off**: Simplicity and security at the cost of upgradeability. Each fork diverges intentionally — "bespoke, not bloatware."
 
@@ -198,11 +198,11 @@ This guide maps that design space.
 
 #### OpenFang
 
-> **Concept**: An "Agent OS" with 9 autonomous "Hands" that run 24/7 without human prompting.
+> **Concept**: An "Agent OS" with 7 bundled autonomous "Hands" that run 24/7 without human prompting.
 
-**Architecture**: 14 Rust crates: kernel, runtime, api, channels, memory, types, skills, hands, extensions, wire, cli, desktop, migrate, xtask. The 9 Hands (Clip, Lead, Collector, Predictor, Researcher, Twitter, Browser, Trader, Infisical-Sync) are always-on autonomous agents — they don't wait for user messages. Custom OFP P2P protocol with HMAC-SHA256 mutual authentication. WASM dual-metered sandbox with Merkle hash-chain auditing and taint tracking.
+**Architecture**: 14 Rust crates: kernel, runtime, api, channels, memory, types, skills, hands, extensions, wire, cli, desktop, migrate, xtask. The 7 bundled Hands (Clip, Lead, Collector, Predictor, Researcher, Twitter, Browser) are always-on autonomous agents — they don't wait for user messages. Custom OFP P2P protocol with HMAC-SHA256 mutual authentication. WASM dual-metered sandbox with Merkle hash-chain auditing and taint tracking.
 
-**Key Trade-off**: Large scope in the Rust ecosystem (181K LOC per source audit, 40 channel integrations per `lib.rs`, 41 providers per runtime catalog) at the cost of complexity approaching OpenClaw.
+**Key Trade-off**: Large scope in the Rust ecosystem (project claims 137K LOC, 40 channel adapters, 26-27 providers — upstream sources vary) at the cost of complexity approaching OpenClaw.
 
 **When to Choose**: You want autonomous agents that work proactively (not just reactively) with serious security (16 discrete security systems) and a Tauri desktop app.
 
@@ -212,9 +212,9 @@ This guide maps that design space.
 
 #### Moltis
 
-> **Concept**: 54 workspace crates. Designed for auditability — the agent loop fits in ~5,000 LOC.
+> **Concept**: ~46 modular crates (per project README). Designed for auditability — the agent loop fits in ~5,000 LOC.
 
-**Architecture**: Gateway pattern: User → Moltis → LLM providers via Axum HTTP/WS. Hybrid memory combines SQLite FTS with vector embeddings for cross-session recall. XChaCha20-Poly1305 encryption with Argon2id key derivation. 14 voice providers (5 TTS, 9 STT per source audit). Session branching from checkpoints. Signed releases via Sigstore keyless signing. Note: the project sets `#[deny(unsafe_code)]` at workspace level but uses `#[allow(unsafe_code)]` in specific crates for FFI/WASM interop — a common Rust pattern, but worth noting if "zero unsafe" is a deciding factor for you.
+**Architecture**: Gateway pattern: User → Moltis → LLM providers via Axum HTTP/WS. Hybrid memory combines SQLite FTS with vector embeddings for cross-session recall. XChaCha20-Poly1305 encryption with Argon2id key derivation. voice support (multiple TTS and STT providers). Session branching from checkpoints. Signed releases via Sigstore keyless signing. Note: the project sets `#[deny(unsafe_code)]` at workspace level but uses `#[allow(unsafe_code)]` in specific crates for FFI/WASM interop — a common Rust pattern, but worth noting if "zero unsafe" is a deciding factor for you.
 
 **Key Trade-off**: Security and auditability at the cost of a large binary (44MB per the project's own README — includes web UI + voice engine).
 
@@ -300,7 +300,7 @@ This guide maps that design space.
 
 > **Concept**: C on ESP32-S3 with FreeRTOS. No Linux, no Node.js, no shell. Runs on USB power.
 
-**Architecture**: Dual-core: Core 0 handles I/O (WiFi, Telegram, Feishu, WebSocket, serial), Core 1 runs the agent loop exclusively (pinned via `xTaskCreatePinnedToCore`). 16MB flash, 8MB PSRAM. ReAct agent loop with up to 10 iterations per turn (4 parallel tool calls per LLM response).
+**Architecture**: Dual-core: Core 0 handles I/O (WiFi, Telegram, WebSocket, serial), Core 1 runs the agent loop exclusively (pinned via `xTaskCreatePinnedToCore`). 16MB flash, 8MB PSRAM. ReAct agent loop with up to 10 iterations per turn (4 parallel tool calls per LLM response).
 
 **Key Trade-off**: Lowest possible power and cost ($5-10 board, ~0.5W) at the cost of limited compute and channels.
 
@@ -316,7 +316,7 @@ This guide maps that design space.
 
 > **Concept**: The only agent with a closed learning loop. Complex tasks automatically become reusable skills that improve during subsequent use.
 
-**Architecture**: Synchronous `AIAgent` class runs: build prompt → call LLM → dispatch tools → append results → loop (max 90 iterations). The learning loop: complex tasks trigger auto skill creation → skills stored as agentskills.io documents → skills self-modify on subsequent use → Honcho dialectic user modeling builds understanding of the user across sessions. 6 terminal backends: local, Docker, SSH, Modal (serverless), Daytona (serverless), Singularity (HPC). MCP first-class with OAuth and sampling support.
+**Architecture**: Synchronous `AIAgent` class runs: build prompt → call LLM → dispatch tools → append results → loop (max 90 iterations). The learning loop: complex tasks trigger auto skill creation → skills stored as agentskills.io documents → skills self-modify on subsequent use → Honcho dialectic user modeling builds understanding of the user across sessions. 6 terminal backends: local, Docker, SSH, Modal (serverless), Daytona (cloud workspace), Singularity (HPC). MCP first-class with OAuth and sampling support.
 
 **Key Trade-off**: Learning and flexibility at the cost of polish. No native apps, no GUI — CLI/TUI + messaging platforms only. Multiple LLM providers (Anthropic, OpenAI, Google, xAI, DeepSeek, Kimi, MiniMax, plus OpenRouter for 200+ models) with live `/model` swap (no restart).
 
@@ -378,7 +378,7 @@ This guide maps that design space.
 
 **Key Trade-off**: Maximum platform coverage and plugin ecosystem at the cost of AGPL-3.0 licensing (most restrictive in the ecosystem — commercial use requires open-sourcing).
 
-**When to Choose**: You need the widest IM platform coverage (especially Chinese platforms: QQ, WeChat Work, Feishu, DingTalk) with a mature plugin ecosystem. Be aware of the AGPL license.
+**When to Choose**: You need broad IM platform coverage (especially Chinese platforms: QQ, WeChat Work, Feishu, DingTalk) with a mature plugin ecosystem. Note: some listed platforms like WhatsApp are marked "Coming Soon." Be aware of the AGPL license.
 
 `Python` · `AGPL-3.0` · [AstrBotDevs/AstrBot](https://github.com/AstrBotDevs/AstrBot) · ![Stars](https://img.shields.io/github/stars/AstrBotDevs/AstrBot?style=flat-square)
 
@@ -466,7 +466,7 @@ This guide maps that design space.
 | **22+** | OpenClaw |
 | **14-29** | AstrBot, MicroClaw, NullClaw, Hermes Agent, PicoClaw, ZeroClaw (29 per source audit) |
 | **5-13** | nanobot, ZeptoClaw, Moltis, OpenCrabs, NanoClaw, ClawDroid, DroidClaw |
-| **1-4** | SupaClaw, Autobot, TinyClaw, BabyClaw |
+| **1-4** | SupaClaw, Autobot, TinyClaw, BabyClaw, MimiClaw (Telegram + WebSocket) |
 
 ### LLM Provider Strategy
 
@@ -474,9 +474,9 @@ This guide maps that design space.
 |---|---|---|
 | **Provider-agnostic (20+)** | Hermes Agent | Native SDKs for 20+ providers, live `/model` swap, no restart |
 | **Native multi-provider** | ZeroClaw (17+ real impls), NullClaw (40-50 distinct services), PicoClaw (30+) | Direct provider integrations with config-driven selection |
-| **Mixed native + compatible** | ZeptoClaw (17), OpenFang (41), AstrBot (10+) | Core providers native, rest via OpenAI-compatible API |
+| **Mixed native + compatible** | ZeptoClaw (repo claims vary: 9-16), OpenFang (26-27), AstrBot (10+) | Core providers native, rest via OpenAI-compatible API |
 | **Multi-provider with fallback** | OpenCrabs | Priority order: Anthropic → OpenAI → GitHub → Gemini → OpenRouter → others |
-| **Primary-provider deep** | NanoClaw | Claude Agent SDK primary, but supports Ollama and compatible endpoints |
+| **Claude-primary + compatible** | NanoClaw | Claude Agent SDK primary, but supports Ollama, Together AI, Fireworks, and any Anthropic-compatible endpoint |
 | **LiteLLM abstraction** | TrinityClaw | Python LiteLLM for multi-provider routing |
 | **Vercel AI SDK** | SupaClaw | TypeScript multi-provider via Vercel |
 
@@ -501,10 +501,10 @@ This guide maps that design space.
 | **Android device** | ClawDroid, DroidClaw, PicoClaw (Termux) |
 | **$5 VPS** | Hermes (Modal hibernation), NullClaw, Autobot |
 | **Docker** | Most (OpenClaw, NanoClaw, Moltis, ZeptoClaw...) |
-| **Serverless** | Hermes (Modal/Daytona), SupaClaw (Supabase Edge) |
+| **Serverless / Cloud workspace** | Hermes (Modal serverless, Daytona workspace), SupaClaw (Supabase Edge) |
 | **HPC cluster** | Hermes (Singularity) |
 | **Desktop native** | OpenClaw (macOS/iOS/Android), OpenFang (Tauri) |
-| **Browser only** | SupaClaw (Supabase dashboard) |
+| **Serverless (Supabase)** | SupaClaw (Edge Functions + pg_cron, dashboard for management) |
 
 ---
 
@@ -554,14 +554,14 @@ Sorted by GitHub stars (live badges above, snapshot below for reference).
 ### "I want the smallest possible binary"
 → **NullClaw** (678KB Zig) or **Autobot** (2MB Crystal)
 
-### "I want to run it on a $5 board"
-→ **MimiClaw** (ESP32-S3) or **PicoClaw** ($10 Go binary)
+### "I want to run it on cheap hardware ($5-10)"
+→ **MimiClaw** (ESP32-S3, ~$5) or **PicoClaw** ($10 Go binary)
 
 ### "I want to understand every line of code"
 → **nanobot** (small Python core) or **NanoClaw** (small TypeScript core)
 
 ### "I want autonomous agents that work 24/7"
-→ **OpenFang** (9 autonomous Hands) or **HermitClaw** (autonomous creature)
+→ **OpenFang** (7 bundled Hands) or **HermitClaw** (autonomous creature)
 
 ### "I want zero infrastructure"
 → **SupaClaw** (Supabase-native) or **BabyClaw** (single file)
