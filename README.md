@@ -502,6 +502,38 @@ This guide maps that design space.
 
 ---
 
+## By Popularity
+
+Sorted by GitHub stars (live badges above, snapshot below for reference).
+
+| # | Project | Lang | Category | Stars (Apr 2026) |
+|---|---------|------|----------|-------------------|
+| 1 | [OpenClaw](https://github.com/openclaw/openclaw) | TypeScript | Full Platform | ~354K |
+| 2 | [Hermes Agent](https://github.com/NousResearch/hermes-agent) | Python | Self-improving | ~52K |
+| 3 | [nanobot](https://github.com/HKUDS/nanobot) | Python | Lightweight | ~39K |
+| 4 | [ZeroClaw](https://github.com/zeroclaw-labs/zeroclaw) | Rust | Rust Native | ~30K |
+| 5 | [AstrBot](https://github.com/AstrBotDevs/AstrBot) | Python | IM Chatbot | ~30K |
+| 6 | [PicoClaw](https://github.com/sipeed/picoclaw) | Go | Embedded | ~28K |
+| 7 | [NanoClaw](https://github.com/qwibitai/nanoclaw) | TypeScript | Lightweight | ~27K |
+| 8 | [OpenFang](https://github.com/RightNow-AI/openfang) | Rust | Agent OS | ~17K |
+| 9 | [IronClaw](https://github.com/nearai/ironclaw) | Rust | Privacy-first | ~12K |
+| 10 | [NullClaw](https://github.com/nullclaw/nullclaw) | Zig | Embedded | ~7K |
+| 11 | [MimiClaw](https://github.com/memovai/mimiclaw) | C | Bare-metal | ~5K |
+| 12 | [TinyAGI](https://github.com/TinyAGI/tinyagi) | TypeScript | Multi-agent | ~4K |
+| 13 | [Moltis](https://github.com/moltis-org/moltis) | Rust | Auditable | ~3K |
+| 14 | [DroidClaw](https://github.com/unitedbyai/droidclaw) | TypeScript | Mobile | ~1K |
+| 15 | [MicroClaw](https://github.com/microclaw/microclaw) | Rust | Multi-channel | ~641 |
+| 16 | [OpenCrabs](https://github.com/adolfousier/opencrabs) | Rust | Self-modifying | ~626 |
+| 17 | [ZeptoClaw](https://github.com/qhkm/zeptoclaw) | Rust | Security-first | ~587 |
+| 18 | [HermitClaw](https://github.com/brendanhogan/hermitclaw) | Python | Autonomous creature | ~319 |
+| 19 | [Autobot](https://github.com/crystal-autobot/autobot) | Crystal | Efficient | ~70 |
+| 20 | [SupaClaw](https://github.com/vincenzodomina/supaclaw) | TypeScript | Serverless | ~58 |
+| 21 | [BabyClaw](https://github.com/yogesharc/babyclaw) | JavaScript | Minimal | ~15 |
+| 22 | [ClawDroid](https://github.com/KarakuriAgent/clawdroid) | Go/Kotlin | Android | ~10 |
+| 23 | [TrinityClaw](https://github.com/TrinityClaw/trinity-claw) | Python | Dynamic skills | ~5 |
+
+---
+
 ## Decision Framework
 
 ### "I want the most popular, most complete agent"
@@ -511,7 +543,7 @@ This guide maps that design space.
 → **Hermes Agent** — closed learning loop, 20+ providers, serverless deployment
 
 ### "I want maximum security"
-→ **IronClaw** (WASM sandbox) or **ZeptoClaw** (7-layer default security)
+→ **IronClaw** (WASM sandbox) or **ZeptoClaw** (9-layer default security)
 
 ### "I want the smallest possible binary"
 → **NullClaw** (678KB Zig) or **Autobot** (2MB Crystal)
