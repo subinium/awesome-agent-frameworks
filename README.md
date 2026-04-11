@@ -82,25 +82,36 @@ This guide maps that design space.
 ## Architecture Map
 
 ```
-                        Complexity →
-
-                  BabyClaw          OpenClaw
-                  (1 file)          (large)
-        ┌─────────────────────────────────────┐
-        │                                     │
-  Edge  │  NullClaw    ZeroClaw    OpenFang   │  Cloud
-  678KB │  MimiClaw    ZeptoClaw   Moltis     │  Modal
-   ↑    │  PicoClaw    MicroClaw   IronClaw   │  Daytona
-        │                                     │   ↓
-        │  BabyClaw    nanobot     Hermes     │
-        │  Autobot     NanoClaw    AstrBot    │
-        │              TinyClaw    TrinityClaw│
-        │  HermitClaw  SupaClaw    OpenCrabs  │
-        │  ClawDroid   DroidClaw              │
-        └─────────────────────────────────────┘
-
-                    Flexibility →
+  Footprint          Small ◄──────────────────────► Large
+                     │                                │
+  ┌──────────────────┼────────────────────────────────┤
+  │                  │                                │
+  │  Embedded/Edge   │          Server/Cloud          │
+  │                  │                                │
+  │  NullClaw  678KB │  nanobot ··· NanoClaw          │
+  │  MimiClaw  ~2MB  │  BabyClaw · TinyClaw           │
+  │  Autobot   2MB   │  Hermes ··· AstrBot            │
+  │  PicoClaw  ~8MB  │  TrinityClaw · SupaClaw        │
+  │  ZeptoClaw ~6MB  │  HermitClaw                    │
+  │                  │                                │
+  │  ZeroClaw  ~9MB  │  MicroClaw · OpenCrabs         │
+  │                  │  Moltis ···· IronClaw           │
+  │                  │  OpenFang ·· OpenClaw           │
+  │                  │                                │
+  │  ◄── Rust/Zig/C/Go ──►  │  ◄── TS/Python ──►     │
+  │  compile to binary       │  need runtime          │
+  └──────────────────┴────────────────────────────────┘
+                     │
+  Learning    Static │ ──────────────────► Self-improving
+                     │
+              Most   │  Hermes (skill auto-creation)
+              agents │  OpenCrabs (self-modification)
+                     │  HermitClaw (belief evolution)
+                     │  TrinityClaw (dynamic skills)
+                     │  BabyClaw (personality cron)
 ```
+
+**How to read**: Left side = compiled, single-binary agents sorted by size. Right side = runtime-dependent agents. Bottom axis highlights which agents have learning/self-improvement capabilities.
 
 ---
 
