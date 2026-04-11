@@ -33,13 +33,19 @@ Not a link dump. Each entry explains **what problem it solves, how it solves it,
 
 ## Disclaimer
 
-This guide describes **architecture and design intent**, not guaranteed working software. Most projects listed here are pre-v1.0 and under rapid development. We have not independently verified that every feature described actually works as documented. Repo READMEs may overstate capabilities, and features may be partially implemented or broken.
+This guide describes **architecture and design intent**, not guaranteed working software.
 
-**What we verified**: repo existence, license files, primary language, and structural claims (file counts, module organization) by reading source code.
+**Verification scope**: We cloned all repos and read source code to verify repo existence, license files, primary language, and structural claims (file counts, module organization, trait definitions). We did **not** build binaries, run tests, or verify runtime behavior. Performance numbers (binary size, RAM, boot time) are taken from project READMEs — not independently measured. Channel and tool counts are based on code definitions, not confirmed integrations.
 
-**What we did NOT verify**: runtime behavior, performance benchmarks, channel integrations actually connecting, or tool execution correctness. "40+ tools" means 40+ tool definitions exist in code — not that all 40 work reliably.
+**LOC and numeric claims**: Many projects market themselves with selective metrics. "~4K LOC" may refer to a core subset while the full codebase is 10-50x larger. "Zero unsafe code" may mean workspace-level deny with per-crate exceptions. We note these nuances where we found them, but we may have missed some.
 
-If you find an error, please open an issue.
+**Opinions and superlatives**: Phrases like "the most auditable" or "designed for maximum security" reflect design intent and relative positioning within this ecosystem, not absolute benchmarks. We have not conducted formal security audits or performance comparisons.
+
+**License warnings**: Two projects (HermitClaw, DroidClaw) had no LICENSE file at the time of our audit. Without a license file, code is legally "all rights reserved" regardless of verbal claims. Check the repo before depending on it.
+
+**Freshness**: Star counts and version numbers are snapshots. The shields.io badges above each entry are live. The "By Popularity" table is a point-in-time reference.
+
+**Not affiliated**: This guide is not endorsed by or affiliated with any listed project. If you are a maintainer and believe something is inaccurate, please open an issue.
 
 ---
 
@@ -184,7 +190,7 @@ This guide maps that design space.
 
 **Key Trade-off**: Maximum security at the cost of performance overhead from WASM sandboxing and double leak scanning.
 
-**When to Choose**: You handle sensitive data and need the strongest isolation guarantees in the ecosystem. Backed by NEAR AI.
+**When to Choose**: You handle sensitive data and need WASM-level isolation with credential boundary enforcement. Backed by NEAR AI.
 
 `Rust` · `MIT/Apache-2.0` · [nearai/ironclaw](https://github.com/nearai/ironclaw) · ![Stars](https://img.shields.io/github/stars/nearai/ironclaw?style=flat-square)
 
@@ -196,7 +202,7 @@ This guide maps that design space.
 
 **Architecture**: 14 Rust crates: kernel, runtime, api, channels, memory, types, skills, hands, extensions, wire, cli, desktop, migrate, xtask. The 9 Hands (Clip, Lead, Collector, Predictor, Researcher, Twitter, Browser, Trader, Infisical-Sync) are always-on autonomous agents — they don't wait for user messages. Custom OFP P2P protocol with HMAC-SHA256 mutual authentication. WASM dual-metered sandbox with Merkle hash-chain auditing and taint tracking.
 
-**Key Trade-off**: Most ambitious scope in the Rust ecosystem (137K LOC, 40 channels, 27 providers) at the cost of complexity approaching OpenClaw.
+**Key Trade-off**: Large scope in the Rust ecosystem (181K LOC per source audit, 47 channel adapters, 27 providers) at the cost of complexity approaching OpenClaw.
 
 **When to Choose**: You want autonomous agents that work proactively (not just reactively) with serious security (16 discrete security systems) and a Tauri desktop app.
 
@@ -206,13 +212,13 @@ This guide maps that design space.
 
 #### Moltis
 
-> **Concept**: 57 workspace crates. The most auditable agent loop in the ecosystem (~5,000 LOC).
+> **Concept**: 57 workspace crates. Designed for auditability — the agent loop fits in ~5,000 LOC.
 
-**Architecture**: Gateway pattern: User → Moltis → LLM providers via Axum HTTP/WS. Hybrid memory combines SQLite FTS with vector embeddings for cross-session recall. XChaCha20-Poly1305 encryption with Argon2id key derivation. 15+ voice providers (8 TTS, 7 STT). Session branching from checkpoints. Signed releases via Sigstore keyless signing. Note: the project claims "zero unsafe code" but source audit found 161 `unsafe` occurrences across 15 files (for FFI/WASM interop, behind `#[allow(unsafe_code)]` annotations).
+**Architecture**: Gateway pattern: User → Moltis → LLM providers via Axum HTTP/WS. Hybrid memory combines SQLite FTS with vector embeddings for cross-session recall. XChaCha20-Poly1305 encryption with Argon2id key derivation. 15+ voice providers (8 TTS, 7 STT). Session branching from checkpoints. Signed releases via Sigstore keyless signing. Note: the project sets `#[deny(unsafe_code)]` at workspace level but uses `#[allow(unsafe_code)]` in specific crates for FFI/WASM interop — a common Rust pattern, but worth noting if "zero unsafe" is a deciding factor for you.
 
 **Key Trade-off**: Security and auditability at the cost of a large binary (44MB per the project's own README — includes web UI + voice engine).
 
-**When to Choose**: You want Rust's safety guarantees, voice support, and the most reviewable agent loop, and binary size doesn't matter.
+**When to Choose**: You want Rust's safety guarantees with voice support and a compact, reviewable agent loop.
 
 `Rust` · `MIT` · [moltis-org/moltis](https://github.com/moltis-org/moltis) · ![Stars](https://img.shields.io/github/stars/moltis-org/moltis?style=flat-square)
 
@@ -270,7 +276,7 @@ This guide maps that design space.
 
 **Key Trade-off**: Extreme minimalism at the cost of ecosystem maturity. Zig has a smaller community than Rust or Go.
 
-**When to Choose**: You need the absolute smallest, fastest agent binary. Same binary controls GPIO on a Raspberry Pi or runs on a VPS.
+**When to Choose**: You want an extremely small agent binary that can run from Raspberry Pi GPIO control to VPS deployment.
 
 `Zig` · `MIT` · [nullclaw/nullclaw](https://github.com/nullclaw/nullclaw) · ![Stars](https://img.shields.io/github/stars/nullclaw/nullclaw?style=flat-square)
 
