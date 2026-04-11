@@ -61,7 +61,7 @@ Each framework entry follows this structure:
 
 In November 2025, Peter Steinberger released **Clawdbot** — a personal AI assistant that operated across messaging channels. Renamed **OpenClaw** in January 2026, it exploded to 354K GitHub stars within months.
 
-The community reaction was split. Some loved it. Others thought 500K lines of TypeScript was too much for a personal assistant. Within 3 months, 23+ alternatives emerged — each making a different trade-off:
+The community reaction was split. Some loved it. Others thought 500K lines of TypeScript was too much for a personal assistant. Within 3 months, dozens of alternatives emerged — each making a different trade-off:
 
 - "What if it were 3,900 lines instead of 500,000?" → NanoClaw
 - "What if it ran on a $5 microcontroller?" → MimiClaw
