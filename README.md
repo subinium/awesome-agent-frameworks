@@ -192,9 +192,9 @@ This guide maps that design space.
 
 #### OpenFang
 
-> **Concept**: An "Agent OS" with 7 autonomous "Hands" that run 24/7 without human prompting.
+> **Concept**: An "Agent OS" with 9 autonomous "Hands" that run 24/7 without human prompting.
 
-**Architecture**: 14 Rust crates: kernel, runtime, api, channels, memory, types, skills, hands, extensions, wire, cli, desktop, migrate, xtask. The 7 Hands (Clip, Lead, Collector, Predictor, Researcher, Twitter, Browser) are always-on autonomous agents — they don't wait for user messages. Custom OFP P2P protocol with HMAC-SHA256 mutual authentication. WASM dual-metered sandbox with Merkle hash-chain auditing and taint tracking.
+**Architecture**: 14 Rust crates: kernel, runtime, api, channels, memory, types, skills, hands, extensions, wire, cli, desktop, migrate, xtask. The 9 Hands (Clip, Lead, Collector, Predictor, Researcher, Twitter, Browser, Trader, Infisical-Sync) are always-on autonomous agents — they don't wait for user messages. Custom OFP P2P protocol with HMAC-SHA256 mutual authentication. WASM dual-metered sandbox with Merkle hash-chain auditing and taint tracking.
 
 **Key Trade-off**: Most ambitious scope in the Rust ecosystem (137K LOC, 40 channels, 27 providers) at the cost of complexity approaching OpenClaw.
 
@@ -206,9 +206,9 @@ This guide maps that design space.
 
 #### Moltis
 
-> **Concept**: 56 workspace crates, zero `unsafe` code (except opt-in FFI). The most auditable agent loop in the ecosystem (~5,000 LOC).
+> **Concept**: 57 workspace crates. The most auditable agent loop in the ecosystem (~5,000 LOC).
 
-**Architecture**: Gateway pattern: User → Moltis → LLM providers via Axum HTTP/WS. Hybrid memory combines SQLite FTS with vector embeddings for cross-session recall. XChaCha20-Poly1305 encryption with Argon2id key derivation. 15+ voice providers (8 TTS, 7 STT). Session branching from checkpoints. Signed releases via Sigstore keyless signing.
+**Architecture**: Gateway pattern: User → Moltis → LLM providers via Axum HTTP/WS. Hybrid memory combines SQLite FTS with vector embeddings for cross-session recall. XChaCha20-Poly1305 encryption with Argon2id key derivation. 15+ voice providers (8 TTS, 7 STT). Session branching from checkpoints. Signed releases via Sigstore keyless signing. Note: the project claims "zero unsafe code" but source audit found 161 `unsafe` occurrences across 15 files (for FFI/WASM interop, behind `#[allow(unsafe_code)]` annotations).
 
 **Key Trade-off**: Security and auditability at the cost of a large binary (44MB per the project's own README — includes web UI + voice engine).
 
@@ -350,9 +350,9 @@ This guide maps that design space.
 
 #### TinyClaw (TinyAGI)
 
-> **Concept**: Process-per-agent isolation. Each agent is a fresh CLI process. SQLite WAL is the message broker — no Redis, no RabbitMQ.
+> **Concept**: Process-per-channel isolation. Each messaging channel (Discord, Telegram, WhatsApp) runs as a forked child process. SQLite WAL is the message broker — no Redis, no RabbitMQ.
 
-**Architecture**: Dual-runtime: TypeScript (queue management), Shell (agent execution via CLI). Each agent gets an isolated workspace at `~/tinyagi-workspace/{agent_id}/`. SQLite WAL provides distributed locking and message persistence. Chain execution (Agent A output → Agent B input) and fan-out parallelism. Dead-letter queue with 5 retries.
+**Architecture**: Dual-runtime: TypeScript (queue management), Node.js `fork()` (channel processes). Agents communicate via shared SQLite queue with WAL mode for atomic transactions. Chain execution (Agent A output → Agent B input) and fan-out parallelism. Dead-letter queue with 5 retries.
 
 **Key Trade-off**: Strong isolation and simplicity at the cost of overhead (spawning a new process per agent).
 
@@ -428,7 +428,7 @@ This guide maps that design space.
 
 > **Concept**: Crystal language — Ruby syntax, C performance. 2MB binary, 5MB RAM, <20ms startup. Kernel-enforced sandboxing.
 
-**Architecture**: 98.9% Crystal. Kernel-enforced sandboxing via Docker/bubblewrap mount namespaces (not application-level path checks). Fiber-based message bus with cron scheduling (expressions, intervals, one-time triggers). JSONL session management with memory consolidation at 50-message threshold.
+**Architecture**: 98.9% Crystal. Kernel-enforced sandboxing via Docker/bubblewrap mount namespaces (not application-level path checks). Cron jobs fire by publishing `InboundMessage` to the event bus with `channel: "system"` — a cron job is literally just a message, triggering a full agent turn. JSONL session management with memory consolidation at 50-message threshold.
 
 **Key Trade-off**: Best resource efficiency in the ecosystem at the cost of Crystal's small community. Finding contributors is hard.
 
