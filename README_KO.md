@@ -97,6 +97,7 @@
   │  ZeptoClaw ~6MB  │  HermitClaw                    │
   │                  │                                │
   │  ZeroClaw  ~9MB  │  MicroClaw · OpenCrabs         │
+  │  FastClaw (Go)   │  NemoClaw (OpenClaw wrapper)   │
   │                  │  Moltis ···· IronClaw           │
   │                  │  OpenFang ·· OpenClaw           │
   │                  │                                │
@@ -132,6 +133,20 @@
 **이런 경우에 선택하세요**: 네이티브 iOS/Android 앱, 음성 웨이크, 라이브 캔버스, 브라우저 기반 온보딩, 그리고 생태계 최대 커뮤니티를 갖춘 프로덕션 레디 어시스턴트가 필요할 때.
 
 `TypeScript` · `MIT` · [openclaw/openclaw](https://github.com/openclaw/openclaw) · ![Stars](https://img.shields.io/github/stars/openclaw/openclaw?style=flat-square)
+
+---
+
+#### NemoClaw
+
+> **컨셉**: 에이전트가 아닌 보안 하네스입니다. OpenClaw를 NVIDIA OpenShell 내에서 실행하여 커널 수준 샌드박싱과 관리형 NVIDIA 추론을 제공합니다.
+
+**아키텍처**: NemoClaw는 OpenClaw 플러그인 + CLI 오케스트레이터이며, 독립형 에이전트가 아닙니다. NVIDIA OpenShell을 통해 Landlock + seccomp + 네트워크 네임스페이스 샌드박스를 생성하고, 추론을 NVIDIA Nemotron 모델(120B/253B/49B/30B)로 라우팅하며, 바이너리별 네트워크 정책을 강제합니다(예: Claude Code는 `api.anthropic.com/v1/messages`로의 POST만 허용). SSRF 보호는 전체 IPv4/IPv6 CIDR 범위를 검증합니다. 샌드박스 이미지는 SHA256 다이제스트로 고정됩니다. 에이전트 루프는 없습니다 — 그 부분은 OpenClaw에 존재합니다.
+
+**핵심 트레이드오프**: OpenClaw + NVIDIA OpenShell을 전제 조건으로 요구하는 대신 엔터프라이즈급 커널 격리를 제공합니다. 독립 실행은 불가능합니다.
+
+**이런 경우에 선택하세요**: 규제 대상이거나 보안에 민감한 환경에서 OpenClaw를 운영하며, Landlock/seccomp 격리, 세밀한 네트워크 이그레스 제어, 관리형 NVIDIA 추론이 필요할 때. 알파 상태이며 프로젝트 자체 문서 기준으로 프로덕션 레디가 아닙니다.
+
+`TypeScript` · `Apache-2.0` · [NVIDIA/NemoClaw](https://github.com/NVIDIA/NemoClaw) · ![Stars](https://img.shields.io/github/stars/NVIDIA/NemoClaw?style=flat-square)
 
 ---
 
@@ -457,6 +472,20 @@
 
 ---
 
+#### FastClaw
+
+> **컨셉**: 의존성 제로의 Go 단일 바이너리. Telegram/Discord/Slack 내장, 임베디드 웹 대시보드, goroutine을 통한 동시 도구 실행.
+
+**아키텍처**: `internal/agent/loop.go`(~836줄)에 완전한 ReAct 에이전트 루프를 구현합니다. Gateway가 pub/sub 메시지 버스로 멀티에이전트 팀을 오케스트레이션합니다. 13개 내장 도구(exec, 파일 I/O, web fetch/search, 메모리 검색, cron, 서브에이전트 생성). JSON-RPC 2.0 서브프로세스를 통한 플러그인 시스템. MCP 지원(stdio + HTTP). 2개의 네이티브 LLM 프로바이더: OpenAI 호환(OpenAI, DeepSeek, Gemini, Groq, Ollama, OpenRouter 커버) + Anthropic Messages API. 이중 레이어 메모리: MEMORY.md(LLM이 업데이트하는 영속적 사실) + FTS5 검색 가능한 대화 로그. Skills learner가 N회 도구 호출 후 패턴을 자동 추출합니다. 연속 인자의 SHA256 해시를 통한 루프 감지.
+
+**핵심 트레이드오프**: 작은 커뮤니티와 기본적으로 관대한 보안(선택적 Docker 샌드박스, 커널 수준 격리 없음)을 대가로 Go의 단순성과 제로 의존성 배포를 추구합니다. OpenClaw 플러그인 브릿지가 제공됩니다.
+
+**이런 경우에 선택하세요**: Node.js/Python 없이 어디에나 배포할 수 있는 단일 바이너리 에이전트를 원하며, 내장 채널, 웹 대시보드, 그리고 병렬 도구 실행을 위한 Go의 동시성 모델이 필요할 때.
+
+`Go` · `MIT` · [fastclaw-ai/fastclaw](https://github.com/fastclaw-ai/fastclaw) · ![Stars](https://img.shields.io/github/stars/fastclaw-ai/fastclaw?style=flat-square)
+
+---
+
 ## 횡단 비교
 
 ### 보안 모델
@@ -464,6 +493,7 @@
 | 접근 방식 | 프레임워크 | 동작 방식 |
 |---|---|---|
 | **WASM Sandbox** | IronClaw, OpenFang | 도구가 샌드박스된 WASM에서 실행 — 자격 증명은 호스트/게스트 경계에서 주입 |
+| **Kernel Sandbox (Landlock+seccomp)** | NemoClaw (OpenClaw용) | NVIDIA OpenShell을 통한 Landlock LSM + seccomp + 네트워크 네임스페이스. 바이너리별 네트워크 정책 |
 | **Container Isolation** | NanoClaw, Moltis | 세션별 Docker/Apple Container. NanoClaw의 OneCLI Agent Vault는 키를 컨테이너 외부에 유지 |
 | **Multi-layer (default-on)** | ZeptoClaw, NullClaw | ZeptoClaw: 6가지 샌드박스 옵션 + 9개 보안 계층. NullClaw: 계층적 자동 감지(Landlock → Firejail → Bubblewrap → Docker) |
 | **Kernel Enforcement** | Autobot | bubblewrap을 통한 마운트 네임스페이스(애플리케이션 수준이 아닌 OS 수준) |
@@ -478,7 +508,7 @@
 | **40+** | OpenFang |
 | **22+** | OpenClaw |
 | **14-29** | AstrBot, MicroClaw, NullClaw, Hermes Agent, PicoClaw, ZeroClaw (소스 감사 기준 29개) |
-| **5-13** | nanobot, ZeptoClaw, Moltis, OpenCrabs, NanoClaw, ClawDroid, DroidClaw |
+| **5-13** | nanobot, ZeptoClaw, Moltis, OpenCrabs, NanoClaw, ClawDroid, DroidClaw, FastClaw |
 | **1-4** | SupaClaw, Autobot, TinyClaw, BabyClaw, MimiClaw (Telegram + WebSocket) |
 
 ### LLM 프로바이더 전략
@@ -515,6 +545,7 @@
 | **$5 VPS** | Hermes (Modal hibernation), NullClaw, Autobot |
 | **Docker** | 대부분 (OpenClaw, NanoClaw, Moltis, ZeptoClaw...) |
 | **서버리스 / 클라우드 워크스페이스** | Hermes (Modal 서버리스, Daytona 워크스페이스), SupaClaw (Supabase Edge) |
+| **엔터프라이즈 샌드박스** | NemoClaw (OpenClaw를 NVIDIA OpenShell로 래핑) |
 | **HPC 클러스터** | Hermes (Singularity) |
 | **데스크톱 네이티브** | OpenClaw (macOS/iOS/Android), OpenFang (Tauri) |
 | **서버리스 (Supabase)** | SupaClaw (Edge Functions + pg_cron, 관리용 대시보드) |
@@ -534,7 +565,8 @@ GitHub 스타 기준 정렬(실시간 배지는 상단 참조, 아래는 참고�
 | 5 | [AstrBot](https://github.com/AstrBotDevs/AstrBot) | Python | IM 챗봇 | ~30K |
 | 6 | [PicoClaw](https://github.com/sipeed/picoclaw) | Go | 임베디드 | ~28K |
 | 7 | [NanoClaw](https://github.com/qwibitai/nanoclaw) | TypeScript | 경량 | ~27K |
-| 8 | [OpenFang](https://github.com/RightNow-AI/openfang) | Rust | Agent OS | ~17K |
+| 8 | [NemoClaw](https://github.com/NVIDIA/NemoClaw) | TypeScript | 보안 하네스 | ~19K |
+| 9 | [OpenFang](https://github.com/RightNow-AI/openfang) | Rust | Agent OS | ~17K |
 | 9 | [IronClaw](https://github.com/nearai/ironclaw) | Rust | 프라이버시 최우선 | ~12K |
 | 10 | [NullClaw](https://github.com/nullclaw/nullclaw) | Zig | 임베디드 | ~7K |
 | 11 | [MimiClaw](https://github.com/memovai/mimiclaw) | C | 베어메탈 | ~5K |
@@ -544,6 +576,7 @@ GitHub 스타 기준 정렬(실시간 배지는 상단 참조, 아래는 참고�
 | 15 | [MicroClaw](https://github.com/microclaw/microclaw) | Rust | 멀티채널 | ~641 |
 | 16 | [OpenCrabs](https://github.com/adolfousier/opencrabs) | Rust | 자기 수정형 | ~626 |
 | 17 | [ZeptoClaw](https://github.com/qhkm/zeptoclaw) | Rust | 보안 최우선 | ~587 |
+| 18 | [FastClaw](https://github.com/fastclaw-ai/fastclaw) | Go | 제로 의존성 | ~539 |
 | 18 | [HermitClaw](https://github.com/brendanhogan/hermitclaw) | Python | 자율 생명체 | ~319 |
 | 19 | [Autobot](https://github.com/crystal-autobot/autobot) | Crystal | 고효율 | ~70 |
 | 20 | [SupaClaw](https://github.com/vincenzodomina/supaclaw) | TypeScript | 서버리스 | ~58 |

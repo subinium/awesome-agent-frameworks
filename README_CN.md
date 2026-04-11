@@ -98,6 +98,7 @@
   │  ZeptoClaw ~6MB  │  HermitClaw                    │
   │                  │                                │
   │  ZeroClaw  ~9MB  │  MicroClaw · OpenCrabs         │
+  │  FastClaw (Go)   │  NemoClaw (OpenClaw wrapper)   │
   │                  │  Moltis ···· IronClaw           │
   │                  │  OpenFang ·· OpenClaw           │
   │                  │                                │
@@ -133,6 +134,20 @@
 **适用场景**：你需要一个生产就绪的助手，具备原生 iOS/Android 应用、语音唤醒、实时画布、浏览器端引导流程，以及生态中最大的社区。
 
 `TypeScript` · `MIT` · [openclaw/openclaw](https://github.com/openclaw/openclaw) · ![Stars](https://img.shields.io/github/stars/openclaw/openclaw?style=flat-square)
+
+---
+
+#### NemoClaw
+
+> **概念**：不是 Agent — 而是一个安全外壳。将 OpenClaw 运行在 NVIDIA OpenShell 中，提供内核级沙箱和托管的 NVIDIA 推理服务。
+
+**架构**：NemoClaw 是一个 OpenClaw 插件 + CLI 编排器，不是独立的 Agent。它通过 NVIDIA OpenShell 创建 Landlock + seccomp + 网络命名空间沙箱，将推理路由到 NVIDIA Nemotron 模型（120B/253B/49B/30B），并强制执行逐二进制的网络策略（例如，Claude Code 只能向 `api.anthropic.com/v1/messages` 发送 POST 请求）。SSRF 防护验证完整的 IPv4/IPv6 CIDR 范围。沙箱镜像通过 SHA256 摘要固定。没有 Agent 循环 — 那部分在 OpenClaw 中。
+
+**核心取舍**：以需要 OpenClaw + NVIDIA OpenShell 作为前置条件为代价换取企业级内核隔离。不是独立运行的。
+
+**适用场景**：你在受监管或安全敏感的环境中运行 OpenClaw，需要 Landlock/seccomp 隔离、细粒度网络出口控制和托管 NVIDIA 推理。Alpha 状态 — 根据其自身文档尚未达到生产就绪。
+
+`TypeScript` · `Apache-2.0` · [NVIDIA/NemoClaw](https://github.com/NVIDIA/NemoClaw) · ![Stars](https://img.shields.io/github/stars/NVIDIA/NemoClaw?style=flat-square)
 
 ---
 
@@ -458,6 +473,20 @@
 
 ---
 
+#### FastClaw
+
+> **概念**：Go 单二进制，零依赖。内置 Telegram/Discord/Slack，嵌入式 Web 仪表盘，通过 goroutine 实现并发工具执行。
+
+**架构**：完整的 ReAct Agent 循环位于 `internal/agent/loop.go`（约 836 行）。Gateway 编排多 Agent 团队，配备 pub/sub 消息总线。13 个内置工具（exec、文件 I/O、web fetch/search、记忆搜索、cron、子 Agent 生成）。通过 JSON-RPC 2.0 子进程实现的插件系统。MCP 支持（stdio + HTTP）。2 个原生 LLM 供应商：OpenAI 兼容（覆盖 OpenAI、DeepSeek、Gemini、Groq、Ollama、OpenRouter）+ Anthropic Messages API。双层记忆：MEMORY.md（LLM 更新的持久化事实）+ FTS5 可搜索对话日志。Skills learner 在 N 次工具调用后自动提取模式。通过连续参数的 SHA256 哈希进行循环检测。
+
+**核心取舍**：以较小的社区和默认宽松的安全性（可选 Docker 沙箱，无内核级隔离）为代价换取 Go 的简洁性和零依赖部署。提供 OpenClaw 插件桥接。
+
+**适用场景**：你想要一个无需 Node.js/Python 即可在任何地方部署的单二进制 Agent，内置渠道、Web 仪表盘，以及 Go 的并发模型用于并行工具执行。
+
+`Go` · `MIT` · [fastclaw-ai/fastclaw](https://github.com/fastclaw-ai/fastclaw) · ![Stars](https://img.shields.io/github/stars/fastclaw-ai/fastclaw?style=flat-square)
+
+---
+
 ## 横向对比
 
 ### 安全模型
@@ -465,6 +494,7 @@
 | 方案 | 框架 | 工作原理 |
 |---|---|---|
 | **WASM 沙箱** | IronClaw, OpenFang | 工具在 WASM 沙箱中运行 — 凭证在host/guest 边界注入 |
+| **内核沙箱 (Landlock+seccomp)** | NemoClaw (用于 OpenClaw) | 通过 NVIDIA OpenShell 实现 Landlock LSM + seccomp + 网络命名空间。逐二进制网络策略 |
 | **容器隔离** | NanoClaw, Moltis | 每会话 Docker/Apple Container。NanoClaw 的 OneCLI Agent Vault 将密钥保存在容器外 |
 | **多层防护（默认开启）** | ZeptoClaw, NullClaw | ZeptoClaw：6 种沙箱选项 + 9 层安全防护。NullClaw：分层自动检测（Landlock → Firejail → Bubblewrap → Docker） |
 | **内核级强制** | Autobot | 通过 bubblewrap 的 mount namespaces（OS 级别，非应用级别） |
@@ -479,7 +509,7 @@
 | **40+** | OpenFang |
 | **22+** | OpenClaw |
 | **14-29** | AstrBot, MicroClaw, NullClaw, Hermes Agent, PicoClaw, ZeroClaw (源码审计确认 29 个) |
-| **5-13** | nanobot, ZeptoClaw, Moltis, OpenCrabs, NanoClaw, ClawDroid, DroidClaw |
+| **5-13** | nanobot, ZeptoClaw, Moltis, OpenCrabs, NanoClaw, ClawDroid, DroidClaw, FastClaw |
 | **1-4** | SupaClaw, Autobot, TinyClaw, BabyClaw, MimiClaw (Telegram + WebSocket) |
 
 ### LLM 供应商策略
@@ -516,6 +546,7 @@
 | **5 美元 VPS** | Hermes (Modal hibernation), NullClaw, Autobot |
 | **Docker** | 多数（OpenClaw, NanoClaw, Moltis, ZeptoClaw...） |
 | **无服务器 / 云工作区** | Hermes (Modal serverless, Daytona workspace), SupaClaw (Supabase Edge) |
+| **企业沙箱** | NemoClaw (将 OpenClaw 封装在 NVIDIA OpenShell 中) |
 | **HPC 集群** | Hermes (Singularity) |
 | **桌面原生** | OpenClaw (macOS/iOS/Android), OpenFang (Tauri) |
 | **无服务器（Supabase）** | SupaClaw (Edge Functions + pg_cron，带管理面板) |
@@ -535,7 +566,8 @@
 | 5 | [AstrBot](https://github.com/AstrBotDevs/AstrBot) | Python | IM 聊天机器人 | ~30K |
 | 6 | [PicoClaw](https://github.com/sipeed/picoclaw) | Go | 嵌入式 | ~28K |
 | 7 | [NanoClaw](https://github.com/qwibitai/nanoclaw) | TypeScript | 轻量级 | ~27K |
-| 8 | [OpenFang](https://github.com/RightNow-AI/openfang) | Rust | Agent OS | ~17K |
+| 8 | [NemoClaw](https://github.com/NVIDIA/NemoClaw) | TypeScript | 安全外壳 | ~19K |
+| 9 | [OpenFang](https://github.com/RightNow-AI/openfang) | Rust | Agent OS | ~17K |
 | 9 | [IronClaw](https://github.com/nearai/ironclaw) | Rust | 隐私优先 | ~12K |
 | 10 | [NullClaw](https://github.com/nullclaw/nullclaw) | Zig | 嵌入式 | ~7K |
 | 11 | [MimiClaw](https://github.com/memovai/mimiclaw) | C | 裸金属 | ~5K |
@@ -545,6 +577,7 @@
 | 15 | [MicroClaw](https://github.com/microclaw/microclaw) | Rust | 多渠道 | ~641 |
 | 16 | [OpenCrabs](https://github.com/adolfousier/opencrabs) | Rust | 自我修改 | ~626 |
 | 17 | [ZeptoClaw](https://github.com/qhkm/zeptoclaw) | Rust | 安全优先 | ~587 |
+| 18 | [FastClaw](https://github.com/fastclaw-ai/fastclaw) | Go | 零依赖 | ~539 |
 | 18 | [HermitClaw](https://github.com/brendanhogan/hermitclaw) | Python | 自主生物 | ~319 |
 | 19 | [Autobot](https://github.com/crystal-autobot/autobot) | Crystal | 高效率 | ~70 |
 | 20 | [SupaClaw](https://github.com/vincenzodomina/supaclaw) | TypeScript | 无服务器 | ~58 |

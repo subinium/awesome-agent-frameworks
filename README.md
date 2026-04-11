@@ -98,6 +98,7 @@ This guide maps that design space.
   │  ZeptoClaw ~6MB  │  HermitClaw                    │
   │                  │                                │
   │  ZeroClaw  ~9MB  │  MicroClaw · OpenCrabs         │
+  │  FastClaw (Go)   │  NemoClaw (OpenClaw wrapper)   │
   │                  │  Moltis ···· IronClaw           │
   │                  │  OpenFang ·· OpenClaw           │
   │                  │                                │
@@ -133,6 +134,20 @@ This guide maps that design space.
 **When to Choose**: You want a production-ready assistant with native iOS/Android apps, voice wake, live canvas, browser-based onboarding, and the largest community in the ecosystem.
 
 `TypeScript` · `MIT` · [openclaw/openclaw](https://github.com/openclaw/openclaw) · ![Stars](https://img.shields.io/github/stars/openclaw/openclaw?style=flat-square)
+
+---
+
+#### NemoClaw
+
+> **Concept**: Not an agent — a security harness. Runs OpenClaw inside NVIDIA OpenShell with kernel-level sandboxing and managed NVIDIA inference.
+
+**Architecture**: NemoClaw is an OpenClaw plugin + CLI orchestrator, not a standalone agent. It creates a Landlock + seccomp + network namespace sandbox via NVIDIA OpenShell, routes inference through NVIDIA Nemotron models (120B/253B/49B/30B), and enforces per-binary network policies (e.g., Claude Code can only POST to `api.anthropic.com/v1/messages`). SSRF protection validates full IPv4/IPv6 CIDR ranges. Sandbox images are pinned by SHA256 digest. No agent loop — that lives in OpenClaw.
+
+**Key Trade-off**: Enterprise-grade kernel isolation at the cost of requiring OpenClaw + NVIDIA OpenShell as prerequisites. Not standalone.
+
+**When to Choose**: You run OpenClaw in a regulated or security-sensitive environment and need Landlock/seccomp isolation, fine-grained network egress control, and managed NVIDIA inference. Alpha status — not production-ready per their own docs.
+
+`TypeScript` · `Apache-2.0` · [NVIDIA/NemoClaw](https://github.com/NVIDIA/NemoClaw) · ![Stars](https://img.shields.io/github/stars/NVIDIA/NemoClaw?style=flat-square)
 
 ---
 
@@ -458,6 +473,20 @@ This guide maps that design space.
 
 ---
 
+#### FastClaw
+
+> **Concept**: Go single binary with zero dependencies. Built-in Telegram/Discord/Slack, embedded web dashboard, concurrent tool execution via goroutines.
+
+**Architecture**: Full ReAct agent loop in `internal/agent/loop.go` (~836 lines). Gateway orchestrates multi-agent teams with pub/sub message bus. 13 built-in tools (exec, file I/O, web fetch/search, memory search, cron, subagent spawn). Plugin system via JSON-RPC 2.0 subprocesses. MCP support (stdio + HTTP). 2 native LLM providers: OpenAI-compatible (covers OpenAI, DeepSeek, Gemini, Groq, Ollama, OpenRouter) + Anthropic Messages API. Dual-layer memory: MEMORY.md (LLM-updated persistent facts) + FTS5 searchable conversation logs. Skills learner auto-extracts patterns after N tool calls. Loop detection via SHA256 hash of consecutive arguments.
+
+**Key Trade-off**: Go simplicity and zero-dependency deployment at the cost of a smaller community and permissive-by-default security (opt-in Docker sandbox, no kernel-level isolation). OpenClaw plugin bridge available.
+
+**When to Choose**: You want a single-binary agent that deploys anywhere without Node.js/Python, with built-in channels, web dashboard, and Go's concurrency model for parallel tool execution.
+
+`Go` · `MIT` · [fastclaw-ai/fastclaw](https://github.com/fastclaw-ai/fastclaw) · ![Stars](https://img.shields.io/github/stars/fastclaw-ai/fastclaw?style=flat-square)
+
+---
+
 ## Cross-Cutting Comparisons
 
 ### Security Models
@@ -465,6 +494,7 @@ This guide maps that design space.
 | Approach | Frameworks | How It Works |
 |---|---|---|
 | **WASM Sandbox** | IronClaw, OpenFang | Tools run in sandboxed WASM — credentials injected at host/guest boundary |
+| **Kernel Sandbox (Landlock+seccomp)** | NemoClaw (for OpenClaw) | Landlock LSM + seccomp + network namespaces via NVIDIA OpenShell. Per-binary network policies |
 | **Container Isolation** | NanoClaw, Moltis | Per-session Docker/Apple Container. NanoClaw's OneCLI Agent Vault keeps keys outside containers |
 | **Multi-layer (default-on)** | ZeptoClaw, NullClaw | ZeptoClaw: 6 sandbox options + 9 security layers. NullClaw: tiered auto-detection (Landlock → Firejail → Bubblewrap → Docker) |
 | **Kernel Enforcement** | Autobot | Mount namespaces via bubblewrap (OS-level, not application-level) |
@@ -479,7 +509,7 @@ This guide maps that design space.
 | **40+** | OpenFang |
 | **22+** | OpenClaw |
 | **14-29** | AstrBot, MicroClaw, NullClaw, Hermes Agent, PicoClaw, ZeroClaw (29 per source audit) |
-| **5-13** | nanobot, ZeptoClaw, Moltis, OpenCrabs, NanoClaw, ClawDroid, DroidClaw |
+| **5-13** | nanobot, ZeptoClaw, Moltis, OpenCrabs, NanoClaw, ClawDroid, DroidClaw, FastClaw |
 | **1-4** | SupaClaw, Autobot, TinyClaw, BabyClaw, MimiClaw (Telegram + WebSocket) |
 
 ### LLM Provider Strategy
@@ -516,6 +546,7 @@ This guide maps that design space.
 | **$5 VPS** | Hermes (Modal hibernation), NullClaw, Autobot |
 | **Docker** | Most (OpenClaw, NanoClaw, Moltis, ZeptoClaw...) |
 | **Serverless / Cloud workspace** | Hermes (Modal serverless, Daytona workspace), SupaClaw (Supabase Edge) |
+| **Enterprise sandbox** | NemoClaw (wraps OpenClaw in NVIDIA OpenShell) |
 | **HPC cluster** | Hermes (Singularity) |
 | **Desktop native** | OpenClaw (macOS/iOS/Android), OpenFang (Tauri) |
 | **Serverless (Supabase)** | SupaClaw (Edge Functions + pg_cron, dashboard for management) |
@@ -535,7 +566,8 @@ Sorted by GitHub stars (live badges above, snapshot below for reference).
 | 5 | [AstrBot](https://github.com/AstrBotDevs/AstrBot) | Python | IM Chatbot | ~30K |
 | 6 | [PicoClaw](https://github.com/sipeed/picoclaw) | Go | Embedded | ~28K |
 | 7 | [NanoClaw](https://github.com/qwibitai/nanoclaw) | TypeScript | Lightweight | ~27K |
-| 8 | [OpenFang](https://github.com/RightNow-AI/openfang) | Rust | Agent OS | ~17K |
+| 8 | [NemoClaw](https://github.com/NVIDIA/NemoClaw) | TypeScript | Security harness | ~19K |
+| 9 | [OpenFang](https://github.com/RightNow-AI/openfang) | Rust | Agent OS | ~17K |
 | 9 | [IronClaw](https://github.com/nearai/ironclaw) | Rust | Privacy-first | ~12K |
 | 10 | [NullClaw](https://github.com/nullclaw/nullclaw) | Zig | Embedded | ~7K |
 | 11 | [MimiClaw](https://github.com/memovai/mimiclaw) | C | Bare-metal | ~5K |
@@ -545,6 +577,7 @@ Sorted by GitHub stars (live badges above, snapshot below for reference).
 | 15 | [MicroClaw](https://github.com/microclaw/microclaw) | Rust | Multi-channel | ~641 |
 | 16 | [OpenCrabs](https://github.com/adolfousier/opencrabs) | Rust | Self-modifying | ~626 |
 | 17 | [ZeptoClaw](https://github.com/qhkm/zeptoclaw) | Rust | Security-first | ~587 |
+| 18 | [FastClaw](https://github.com/fastclaw-ai/fastclaw) | Go | Zero-dependency | ~539 |
 | 18 | [HermitClaw](https://github.com/brendanhogan/hermitclaw) | Python | Autonomous creature | ~319 |
 | 19 | [Autobot](https://github.com/crystal-autobot/autobot) | Crystal | Efficient | ~70 |
 | 20 | [SupaClaw](https://github.com/vincenzodomina/supaclaw) | TypeScript | Serverless | ~58 |
