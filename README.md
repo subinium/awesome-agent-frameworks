@@ -67,9 +67,9 @@ Each framework entry follows this structure:
 
 In November 2025, Peter Steinberger released **Clawdbot** — a personal AI assistant that operated across messaging channels. Renamed **OpenClaw** in January 2026, it exploded to 354K GitHub stars within months.
 
-The community reaction was split. Some loved it. Others thought 500K lines of TypeScript was too much for a personal assistant. Within 3 months, dozens of alternatives emerged — each making a different trade-off:
+The community reaction was split. Some loved it. Others thought hundreds of thousands of lines of TypeScript was too much for a personal assistant. Within 3 months, dozens of alternatives emerged — each making a different trade-off:
 
-- "What if it were 3,900 lines instead of 500,000?" → NanoClaw
+- "What if we stripped it down to a small, auditable core?" → NanoClaw
 - "What if it ran on a $5 microcontroller?" → MimiClaw
 - "What if the agent improved itself?" → Hermes Agent
 - "What if the database WAS the agent?" → SupaClaw
@@ -85,7 +85,7 @@ This guide maps that design space.
                         Complexity →
 
                   BabyClaw          OpenClaw
-                  (1 file)          (500K LOC)
+                  (1 file)          (large)
         ┌─────────────────────────────────────┐
         │                                     │
   Edge  │  NullClaw    ZeroClaw    OpenFang   │  Cloud
@@ -110,7 +110,7 @@ This guide maps that design space.
 
 #### OpenClaw
 
-> **Concept**: The original. A hub-and-spoke gateway that routes messages from 25+ channels through a 4-layer execution pipeline.
+> **Concept**: The original. A hub-and-spoke gateway that routes messages from 22+ channels through an execution pipeline with retry/fallback logic.
 
 **Architecture**: TypeScript monorepo (estimated ~500K LOC based on community references — the project itself does not publish an official line count). Messages enter via the Gateway WebSocket on port 18789. The execution pipeline handles queue policies, retry/fallback, and skill resolution through a priority system (workspace → bundled → plugins). State management and memory indexing are handled internally.
 
@@ -126,7 +126,7 @@ This guide maps that design space.
 
 #### NanoClaw
 
-> **Concept**: Container-sandboxed assistant in 3,900 lines. No config files — you fork the source and modify it directly via Claude Code.
+> **Concept**: Container-sandboxed assistant with a small core. No config files — you fork the source and modify it directly via Claude Code.
 
 **Architecture**: ~20 core TypeScript source files in `src/` (70+ files total including tests, skills, config). Each chat session gets its own Docker container (or Apple Container on macOS for near-instant startup). Credential handling via OneCLI Agent Vault keeps API keys outside containers. State is filesystem-based IPC (JSON files in `data/ipc/{group}/`). Primarily Claude-based via Agent SDK, but also supports local models via Ollama with an API proxy.
 
@@ -360,9 +360,9 @@ This guide maps that design space.
 
 **Architecture**: Dual-runtime: TypeScript (queue management), Node.js `fork()` (channel processes). Agents communicate via shared SQLite queue with WAL mode for atomic transactions. Chain execution (Agent A output → Agent B input) and fan-out parallelism. Dead-letter queue with 5 retries.
 
-**Key Trade-off**: Strong isolation and simplicity at the cost of overhead (spawning a new process per agent).
+**Key Trade-off**: Strong channel isolation at the cost of overhead (spawning a forked process per channel).
 
-**When to Choose**: You want a multi-agent team orchestrator for a "one person company" where each agent is literally a separate Claude Code or Codex process.
+**When to Choose**: You want a multi-agent team orchestrator for a "one person company" with SQLite-based durable queuing.
 
 `TypeScript` · `MIT` · [TinyAGI/tinyagi](https://github.com/TinyAGI/tinyagi) · ![Stars](https://img.shields.io/github/stars/TinyAGI/tinyagi?style=flat-square)
 
@@ -452,7 +452,7 @@ This guide maps that design space.
 |---|---|---|
 | **WASM Sandbox** | IronClaw, OpenFang | Tools run in sandboxed WASM — credentials injected at host/guest boundary |
 | **Container Isolation** | NanoClaw, Moltis | Per-session Docker/Apple Container. NanoClaw's Credential Proxy keeps keys outside containers |
-| **Multi-layer (default-on)** | ZeptoClaw, NullClaw | ZeptoClaw: 6 sandbox options + 7 security layers. NullClaw: tiered auto-detection (Landlock → Firejail → Bubblewrap → Docker → Native) |
+| **Multi-layer (default-on)** | ZeptoClaw, NullClaw | ZeptoClaw: 6 sandbox options + 9 security layers. NullClaw: tiered auto-detection (Landlock → Firejail → Bubblewrap → Docker) |
 | **Kernel Enforcement** | Autobot | Mount namespaces via bubblewrap (OS-level, not application-level) |
 | **Command Approval** | OpenClaw, Hermes, OpenCrabs | Allowlists and user approval gates. Hermes adds SSRF protection + OSV malware scanning |
 | **Process Isolation** | TinyClaw | Each agent is a literal separate OS process |
@@ -473,7 +473,7 @@ This guide maps that design space.
 | Strategy | Frameworks | How |
 |---|---|---|
 | **Provider-agnostic (20+)** | Hermes Agent | Native SDKs for 20+ providers, live `/model` swap, no restart |
-| **Native multi-provider** | ZeroClaw (28+), NullClaw (50+), PicoClaw (30+) | Direct provider integrations with config-driven selection |
+| **Native multi-provider** | ZeroClaw (17+ real impls), NullClaw (40-50 distinct services), PicoClaw (30+) | Direct provider integrations with config-driven selection |
 | **Mixed native + compatible** | ZeptoClaw (16), OpenFang (27), AstrBot (10+) | Core providers native, rest via OpenAI-compatible API |
 | **Aggregator-first** | OpenCrabs | OpenRouter (400+ models) as primary gateway |
 | **Single-provider deep** | NanoClaw | Claude-only by design (deep SDK integration) |
@@ -558,10 +558,10 @@ Sorted by GitHub stars (live badges above, snapshot below for reference).
 → **MimiClaw** (ESP32-S3) or **PicoClaw** ($10 Go binary)
 
 ### "I want to understand every line of code"
-→ **nanobot** (4K Python) or **NanoClaw** (3.9K TypeScript)
+→ **nanobot** (small Python core) or **NanoClaw** (small TypeScript core)
 
 ### "I want autonomous agents that work 24/7"
-→ **OpenFang** (7 autonomous Hands) or **HermitClaw** (autonomous creature)
+→ **OpenFang** (9 autonomous Hands) or **HermitClaw** (autonomous creature)
 
 ### "I want zero infrastructure"
 → **SupaClaw** (Supabase-native) or **BabyClaw** (single file)
