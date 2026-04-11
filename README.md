@@ -112,7 +112,7 @@ This guide maps that design space.
 
 > **Concept**: The original. A hub-and-spoke gateway that routes messages from 22+ channels through an execution pipeline with retry/fallback logic.
 
-**Architecture**: TypeScript monorepo (estimated ~500K LOC based on community references — the project itself does not publish an official line count). Messages enter via the Gateway WebSocket on port 18789. The execution pipeline handles queue policies, retry/fallback, and skill resolution through a priority system (workspace → bundled → plugins). State management and memory indexing are handled internally.
+**Architecture**: Large TypeScript monorepo (our source audit measured ~200K LOC in .ts/.js files; community references cite ~500K but this is unverified). Messages enter via the Gateway WebSocket on port 18789. The execution pipeline handles queue policies, retry/fallback, and skill resolution through a priority system (workspace → bundled → plugins). State management and memory indexing are handled internally.
 
 **Key Trade-off**: Maximum feature completeness at the cost of complexity. The codebase is large enough that no single person can review it all. The `openclaw doctor --fix` command exists specifically because the system has many failure modes.
 
@@ -254,7 +254,7 @@ This guide maps that design space.
 
 #### MicroClaw
 
-> **Concept**: Rust agent with broad channel coverage (Telegram, Discord, Slack, Feishu/Lark, IRC, Web, Matrix, and more) including Chinese platforms.
+> **Concept**: Rust agent with 16 channel adapters (per source audit: Telegram, Discord, Slack, Feishu/Lark, IRC, Web, Matrix, DingTalk, Email, iMessage, Nostr, QQ, Signal, WeChat, WhatsApp, ACP).
 
 **Architecture**: Unified agent loop rewritten in Rust. Built-in document processing (PDF, DOCX, XLSX, PPTX). ACP (Agent Client Protocol) for stdio server mode. MCP support included. `microclaw doctor` for diagnostics and `microclaw upgrade` for self-update.
 
@@ -451,11 +451,11 @@ This guide maps that design space.
 | Approach | Frameworks | How It Works |
 |---|---|---|
 | **WASM Sandbox** | IronClaw, OpenFang | Tools run in sandboxed WASM — credentials injected at host/guest boundary |
-| **Container Isolation** | NanoClaw, Moltis | Per-session Docker/Apple Container. NanoClaw's Credential Proxy keeps keys outside containers |
+| **Container Isolation** | NanoClaw, Moltis | Per-session Docker/Apple Container. NanoClaw's OneCLI Agent Vault keeps keys outside containers |
 | **Multi-layer (default-on)** | ZeptoClaw, NullClaw | ZeptoClaw: 6 sandbox options + 9 security layers. NullClaw: tiered auto-detection (Landlock → Firejail → Bubblewrap → Docker) |
 | **Kernel Enforcement** | Autobot | Mount namespaces via bubblewrap (OS-level, not application-level) |
 | **Command Approval** | OpenClaw, Hermes, OpenCrabs | Allowlists and user approval gates. Hermes adds SSRF protection + OSV malware scanning |
-| **Process Isolation** | TinyClaw | Each agent is a literal separate OS process |
+| **Process Isolation** | TinyClaw | Each messaging channel runs as a forked child process |
 | **Hardware Isolation** | MimiClaw | FreeRTOS on dedicated microcontroller — no shared OS |
 
 ### Channel Coverage
@@ -463,7 +463,7 @@ This guide maps that design space.
 | Tier | Count | Frameworks |
 |---|---|---|
 | **40+** | OpenFang |
-| **25+** | OpenClaw |
+| **22+** | OpenClaw |
 | **14-21** | AstrBot, MicroClaw, NullClaw, Hermes Agent, PicoClaw, ZeroClaw |
 | **5-13** | nanobot, ZeptoClaw, Moltis, OpenCrabs, NanoClaw, ClawDroid, DroidClaw |
 | **1-4** | SupaClaw, Autobot, TinyClaw, BabyClaw |
