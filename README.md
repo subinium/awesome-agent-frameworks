@@ -372,7 +372,7 @@ This guide maps that design space.
 
 #### AstrBot
 
-> **Concept**: 14+ IM platforms, large plugin marketplace, desktop app. The oldest project in the ecosystem (since 2022) and largest Chinese-language community.
+> **Concept**: 14+ IM platforms, large plugin marketplace, desktop app. Pre-dates the Claw ecosystem (originally QQChannelChatGPT, created Dec 2022) — the most mature codebase listed here.
 
 **Architecture**: Event bus + message pipeline (3 major refactors since 2022). Plugin marketplace (project claims 1,000+ community plugins). Automatic context compression. Desktop edition (AstrBot-desktop) for Linux/macOS. Monaco Editor in WebUI.
 
