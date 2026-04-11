@@ -65,7 +65,7 @@ Each framework entry follows this structure:
 
 ## The Origin Story
 
-In November 2025, Peter Steinberger released **Clawdbot** — a personal AI assistant that operated across messaging channels. Renamed **OpenClaw** in January 2026, it exploded to 354K GitHub stars within months.
+In November 2025, Peter Steinberger released **Clawdbot** — a personal AI assistant that operated across messaging channels. Renamed **OpenClaw** in January 2026, it became one of the fastest-growing open-source projects on GitHub.
 
 The community reaction was split. Some loved it. Others thought hundreds of thousands of lines of TypeScript was too much for a personal assistant. Within 3 months, dozens of alternatives emerged — each making a different trade-off:
 
@@ -116,7 +116,7 @@ This guide maps that design space.
 
 **Key Trade-off**: Maximum feature completeness at the cost of complexity. The codebase is large enough that no single person can review it all. The `openclaw doctor --fix` command exists specifically because the system has many failure modes.
 
-**When to Choose**: You want a production-ready assistant with native iOS/Android apps, voice wake, live canvas, browser-based onboarding, and the largest community (354K stars, 3.2M MAU, 700+ skills, 13,000+ MCP servers).
+**When to Choose**: You want a production-ready assistant with native iOS/Android apps, voice wake, live canvas, browser-based onboarding, and the largest community in the ecosystem.
 
 `TypeScript` · `MIT` · [openclaw/openclaw](https://github.com/openclaw/openclaw) · ![Stars](https://img.shields.io/github/stars/openclaw/openclaw?style=flat-square)
 
@@ -372,9 +372,9 @@ This guide maps that design space.
 
 #### AstrBot
 
-> **Concept**: 14+ IM platforms, 1,000+ plugins, desktop app. The oldest project in the ecosystem (since 2022) and largest Chinese-language community.
+> **Concept**: 14+ IM platforms, large plugin marketplace, desktop app. The oldest project in the ecosystem (since 2022) and largest Chinese-language community.
 
-**Architecture**: Event bus + message pipeline (3 major refactors since 2022). Plugin marketplace with 1,000+ community plugins. Automatic context compression. Desktop edition (AstrBot-desktop) for Linux/macOS. Monaco Editor in WebUI.
+**Architecture**: Event bus + message pipeline (3 major refactors since 2022). Plugin marketplace (project claims 1,000+ community plugins). Automatic context compression. Desktop edition (AstrBot-desktop) for Linux/macOS. Monaco Editor in WebUI.
 
 **Key Trade-off**: Maximum platform coverage and plugin ecosystem at the cost of AGPL-3.0 licensing (most restrictive in the ecosystem — commercial use requires open-sourcing).
 
@@ -543,7 +543,7 @@ Sorted by GitHub stars (live badges above, snapshot below for reference).
 ## Decision Framework
 
 ### "I want the most popular, most complete agent"
-→ **OpenClaw** — 354K stars, native apps, largest ecosystem
+→ **OpenClaw** — native apps, largest community and plugin ecosystem
 
 ### "I want it to learn and improve itself"
 → **Hermes Agent** — closed learning loop, 20+ providers, serverless deployment
