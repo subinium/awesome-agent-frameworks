@@ -202,7 +202,7 @@ This guide maps that design space.
 
 **Architecture**: 14 Rust crates: kernel, runtime, api, channels, memory, types, skills, hands, extensions, wire, cli, desktop, migrate, xtask. The 9 Hands (Clip, Lead, Collector, Predictor, Researcher, Twitter, Browser, Trader, Infisical-Sync) are always-on autonomous agents — they don't wait for user messages. Custom OFP P2P protocol with HMAC-SHA256 mutual authentication. WASM dual-metered sandbox with Merkle hash-chain auditing and taint tracking.
 
-**Key Trade-off**: Large scope in the Rust ecosystem (181K LOC per source audit, 47 channel adapters, 27 providers) at the cost of complexity approaching OpenClaw.
+**Key Trade-off**: Large scope in the Rust ecosystem (181K LOC per source audit, 40 channel integrations per `lib.rs`, 41 providers per runtime catalog) at the cost of complexity approaching OpenClaw.
 
 **When to Choose**: You want autonomous agents that work proactively (not just reactively) with serious security (16 discrete security systems) and a Tauri desktop app.
 
@@ -212,9 +212,9 @@ This guide maps that design space.
 
 #### Moltis
 
-> **Concept**: 57 workspace crates. Designed for auditability — the agent loop fits in ~5,000 LOC.
+> **Concept**: 54 workspace crates. Designed for auditability — the agent loop fits in ~5,000 LOC.
 
-**Architecture**: Gateway pattern: User → Moltis → LLM providers via Axum HTTP/WS. Hybrid memory combines SQLite FTS with vector embeddings for cross-session recall. XChaCha20-Poly1305 encryption with Argon2id key derivation. 15+ voice providers (8 TTS, 7 STT). Session branching from checkpoints. Signed releases via Sigstore keyless signing. Note: the project sets `#[deny(unsafe_code)]` at workspace level but uses `#[allow(unsafe_code)]` in specific crates for FFI/WASM interop — a common Rust pattern, but worth noting if "zero unsafe" is a deciding factor for you.
+**Architecture**: Gateway pattern: User → Moltis → LLM providers via Axum HTTP/WS. Hybrid memory combines SQLite FTS with vector embeddings for cross-session recall. XChaCha20-Poly1305 encryption with Argon2id key derivation. 14 voice providers (5 TTS, 9 STT per source audit). Session branching from checkpoints. Signed releases via Sigstore keyless signing. Note: the project sets `#[deny(unsafe_code)]` at workspace level but uses `#[allow(unsafe_code)]` in specific crates for FFI/WASM interop — a common Rust pattern, but worth noting if "zero unsafe" is a deciding factor for you.
 
 **Key Trade-off**: Security and auditability at the cost of a large binary (44MB per the project's own README — includes web UI + voice engine).
 
@@ -388,7 +388,7 @@ This guide maps that design space.
 
 > **Concept**: "Nervous system" architecture with dynamic skill generation — the agent writes its own new tools, validated by AST parsing.
 
-**Architecture**: Central `app.py` coordinates 30 read-only core skills and a dynamic skills directory where the agent generates new tools at runtime with AST validation. Can attach to existing Chrome sessions via CDP — accesses your logged-in accounts directly (no API keys needed). Deep Google ecosystem integration (Calendar, Gmail, Drive, Maps). ChromaDB vector storage + JSONL logs.
+**Architecture**: Central `app.py` coordinates 29 read-only core skills and a dynamic skills directory where the agent generates new tools at runtime with AST validation. Can attach to existing Chrome sessions via CDP — accesses your logged-in accounts directly (no API keys needed). Deep Google ecosystem integration (Calendar, Gmail, Drive, Maps). ChromaDB vector storage + JSONL logs.
 
 **Key Trade-off**: Maximum capability (the agent creates its own tools + uses your browser sessions) at the cost of significant security surface. The README warns: local use only.
 
@@ -464,7 +464,7 @@ This guide maps that design space.
 |---|---|---|
 | **40+** | OpenFang |
 | **22+** | OpenClaw |
-| **14-21** | AstrBot, MicroClaw, NullClaw, Hermes Agent, PicoClaw, ZeroClaw |
+| **14-29** | AstrBot, MicroClaw, NullClaw, Hermes Agent, PicoClaw, ZeroClaw (29 per source audit) |
 | **5-13** | nanobot, ZeptoClaw, Moltis, OpenCrabs, NanoClaw, ClawDroid, DroidClaw |
 | **1-4** | SupaClaw, Autobot, TinyClaw, BabyClaw |
 
@@ -474,9 +474,9 @@ This guide maps that design space.
 |---|---|---|
 | **Provider-agnostic (20+)** | Hermes Agent | Native SDKs for 20+ providers, live `/model` swap, no restart |
 | **Native multi-provider** | ZeroClaw (17+ real impls), NullClaw (40-50 distinct services), PicoClaw (30+) | Direct provider integrations with config-driven selection |
-| **Mixed native + compatible** | ZeptoClaw (16), OpenFang (27), AstrBot (10+) | Core providers native, rest via OpenAI-compatible API |
-| **Aggregator-first** | OpenCrabs | OpenRouter (400+ models) as primary gateway |
-| **Single-provider deep** | NanoClaw | Claude-only by design (deep SDK integration) |
+| **Mixed native + compatible** | ZeptoClaw (17), OpenFang (41), AstrBot (10+) | Core providers native, rest via OpenAI-compatible API |
+| **Multi-provider with fallback** | OpenCrabs | Priority order: Anthropic → OpenAI → GitHub → Gemini → OpenRouter → others |
+| **Primary-provider deep** | NanoClaw | Claude Agent SDK primary, but supports Ollama and compatible endpoints |
 | **LiteLLM abstraction** | TrinityClaw | Python LiteLLM for multi-provider routing |
 | **Vercel AI SDK** | SupaClaw | TypeScript multi-provider via Vercel |
 
@@ -496,7 +496,7 @@ This guide maps that design space.
 
 | Target | Frameworks |
 |---|---|
-| **Bare metal ($5 chip)** | MimiClaw (ESP32-S3), NullClaw, PicoClaw |
+| **Bare metal ($5-10)** | MimiClaw (ESP32-S3 ~$5), PicoClaw ($10), NullClaw |
 | **$10 hardware** | PicoClaw (LicheeRV-Nano), ZeroClaw (ESP32) |
 | **Android device** | ClawDroid, DroidClaw, PicoClaw (Termux) |
 | **$5 VPS** | Hermes (Modal hibernation), NullClaw, Autobot |
