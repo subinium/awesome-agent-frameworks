@@ -266,7 +266,7 @@ This guide maps that design space.
 
 > **Concept**: 678KB binary. 50+ providers, 19 channels, 35+ tools — all under 1MB of RAM. Boots in <2ms.
 
-**Architecture**: Zig with manual vtable interfaces (function pointer tables — no compiler-generated trait object overhead). `comptime` metaprogramming avoids proc macro / codegen bloat. SQLite hybrid: vector BLOBs + FTS5 + BM25 (70% vector / 30% keyword by default). Cross-compiles to ARM, x86, RISC-V from a single `build.zig`. Tiered sandbox auto-detection: Landlock → Firejail → Bubblewrap → Docker → Native.
+**Architecture**: Zig with manual vtable interfaces (function pointer tables — no compiler-generated trait object overhead). `comptime` metaprogramming avoids proc macro / codegen bloat. SQLite hybrid: vector BLOBs + FTS5 + BM25. Cross-compiles to ARM, x86, RISC-V from a single `build.zig`. Tiered sandbox auto-detection: Landlock → Firejail → Bubblewrap → Docker.
 
 **Key Trade-off**: Extreme minimalism at the cost of ecosystem maturity. Zig has a smaller community than Rust or Go.
 
@@ -280,7 +280,7 @@ This guide maps that design space.
 
 > **Concept**: Go single binary that runs on $10 hardware. Cross-compiles to RISC-V, ARM, MIPS, x86.
 
-**Architecture**: `cmd/` + `pkg/` + `config/` + `web/` structure. Provider abstraction across 30+ LLM backends. Native MCP integration. Reference target: LicheeRV-Nano ($9.90, 0.8GHz single-core). 95% AI-bootstrapped migration from nanobot with human review.
+**Architecture**: `cmd/` + `pkg/` + `config/` + `web/` structure. Provider abstraction across 30+ LLM backends. Native MCP integration. Reference target: LicheeRV-Nano ($9.90, 0.8GHz single-core). 95% of core code was AI-generated (inspired by nanobot's architecture, but rebuilt from scratch in Go).
 
 **Key Trade-off**: Hardware accessibility at the cost of feature depth. Go's simplicity enables $10 deployment but limits advanced patterns available in Rust.
 
@@ -292,11 +292,11 @@ This guide maps that design space.
 
 #### MimiClaw
 
-> **Concept**: Bare-metal C on ESP32-S3. No OS — FreeRTOS only. Runs on USB power.
+> **Concept**: C on ESP32-S3 with FreeRTOS. No Linux, no Node.js, no shell. Runs on USB power.
 
-**Architecture**: Dual-core: Core 0 handles I/O (WiFi, Telegram, Feishu, WebSocket, serial), Core 1 runs the agent loop exclusively. 16MB flash partitioned: NVS (24KB) + dual OTA (2MB×2) + SPIFFS (~11.8MB) + coredump. 8MB PSRAM (Octal SPI 80MHz) for LLM buffers and TLS. Hardware-accelerated AES via ESP32-S3 crypto engine.
+**Architecture**: Dual-core: Core 0 handles I/O (WiFi, Telegram, Feishu, WebSocket, serial), Core 1 runs the agent loop exclusively (pinned via `xTaskCreatePinnedToCore`). 16MB flash, 8MB PSRAM. ReAct agent loop with up to 10 iterations per turn (4 parallel tool calls per LLM response).
 
-**Key Trade-off**: Lowest possible power and cost ($5-10 board, ~0.5W) at the cost of limited tools (max 4 tool calls per turn) and channels.
+**Key Trade-off**: Lowest possible power and cost ($5-10 board, ~0.5W) at the cost of limited compute and channels.
 
 **When to Choose**: You want a physical, always-on AI device that sits on your desk and runs on USB power — not a software agent on a computer.
 
@@ -310,9 +310,9 @@ This guide maps that design space.
 
 > **Concept**: The only agent with a closed learning loop. Complex tasks automatically become reusable skills that improve during subsequent use.
 
-**Architecture**: Synchronous `AIAgent` class runs: build prompt → call LLM → dispatch tools → append results → loop (max 90 iterations). The learning loop: tasks with 5+ tool calls trigger auto skill creation → skills stored as agentskills.io documents → skills self-modify on subsequent use → Honcho dialectic user modeling builds understanding of the user across sessions. 6 terminal backends: local, Docker, SSH, Modal (serverless), Daytona (serverless), Singularity (HPC). MCP first-class with OAuth 2.1 PKCE and sampling support.
+**Architecture**: Synchronous `AIAgent` class runs: build prompt → call LLM → dispatch tools → append results → loop (max 90 iterations). The learning loop: complex tasks trigger auto skill creation → skills stored as agentskills.io documents → skills self-modify on subsequent use → Honcho dialectic user modeling builds understanding of the user across sessions. 6 terminal backends: local, Docker, SSH, Modal (serverless), Daytona (serverless), Singularity (HPC). MCP first-class with OAuth and sampling support.
 
-**Key Trade-off**: Learning and flexibility at the cost of polish. No native apps, no GUI — CLI/TUI + messaging platforms only. But 20+ LLM providers with live `/model` swap (no restart).
+**Key Trade-off**: Learning and flexibility at the cost of polish. No native apps, no GUI — CLI/TUI + messaging platforms only. Multiple LLM providers (Anthropic, OpenAI, Google, xAI, DeepSeek, Kimi, MiniMax, plus OpenRouter for 200+ models) with live `/model` swap (no restart).
 
 **When to Choose**: You want an agent that gets better over time, runs anywhere (laptop to $5 VPS to HPC cluster), and you value model freedom over GUI polish. Also: if you're training your own models (Atropos RL pipeline).
 
@@ -330,7 +330,7 @@ This guide maps that design space.
 
 **When to Choose**: You want to explore what an autonomous AI creature looks like, not build a productivity tool. "A tamagotchi that does research."
 
-`Python` · `MIT` · [brendanhogan/hermitclaw](https://github.com/brendanhogan/hermitclaw) · ![Stars](https://img.shields.io/github/stars/brendanhogan/hermitclaw?style=flat-square)
+`Python` · `No LICENSE file` · [brendanhogan/hermitclaw](https://github.com/brendanhogan/hermitclaw) · ![Stars](https://img.shields.io/github/stars/brendanhogan/hermitclaw?style=flat-square)
 
 ---
 
@@ -398,7 +398,7 @@ This guide maps that design space.
 
 > **Concept**: Native Android APK with an embedded Go backend. The entire agent runs on-device — no server needed.
 
-**Architecture**: Kotlin/Jetpack Compose frontend + Go backend compiled as a native library inside the APK. Local WebSocket at `ws://127.0.0.1:18790`. 40+ tools organized by category (alarm, calendar, contacts, communication, media, navigation, device control, settings, web). Accessibility service for device automation.
+**Architecture**: Kotlin/Jetpack Compose frontend + Go backend compiled as a native library inside the APK. Local WebSocket at `ws://127.0.0.1:18793`. 40+ tools organized by category (alarm, calendar, contacts, communication, media, navigation, device control, settings, web). Accessibility service for device automation.
 
 **Key Trade-off**: True on-device execution at the cost of limited compute. Your phone's CPU is running the agent loop.
 
@@ -418,7 +418,7 @@ This guide maps that design space.
 
 **When to Choose**: You want to automate Android apps that have no API (messaging, social media, legacy apps) using a $30 old phone.
 
-`TypeScript` · `MIT` · [unitedbyai/droidclaw](https://github.com/unitedbyai/droidclaw) · ![Stars](https://img.shields.io/github/stars/unitedbyai/droidclaw?style=flat-square)
+`TypeScript` · `No LICENSE file` · [unitedbyai/droidclaw](https://github.com/unitedbyai/droidclaw) · ![Stars](https://img.shields.io/github/stars/unitedbyai/droidclaw?style=flat-square)
 
 ---
 
@@ -428,7 +428,7 @@ This guide maps that design space.
 
 > **Concept**: Crystal language — Ruby syntax, C performance. 2MB binary, 5MB RAM, <20ms startup. Kernel-enforced sandboxing.
 
-**Architecture**: 98.9% Crystal. Kernel-enforced sandboxing via Docker/bubblewrap mount namespaces (not application-level path checks). "A cron job is just a message" — scheduled tasks enter the same fiber-based message bus as user messages. JSONL session management with memory consolidation at 50-message threshold.
+**Architecture**: 98.9% Crystal. Kernel-enforced sandboxing via Docker/bubblewrap mount namespaces (not application-level path checks). Fiber-based message bus with cron scheduling (expressions, intervals, one-time triggers). JSONL session management with memory consolidation at 50-message threshold.
 
 **Key Trade-off**: Best resource efficiency in the ecosystem at the cost of Crystal's small community. Finding contributors is hard.
 
