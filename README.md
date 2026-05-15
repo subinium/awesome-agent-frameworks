@@ -634,3 +634,5 @@ PRs that add "yet another link" without architectural analysis will be closed.
 ---
 
 *Last updated: April 11, 2026*
+
+- [OpenClaw Monitor](https://github.com/flik2002/openclaw-monitor) - Real-time monitoring dashboard for OpenClaw AI agents. Track token usage, session status, and message trends.
