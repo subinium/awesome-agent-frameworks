@@ -399,6 +399,20 @@ This guide maps that design space.
 
 ### Python Ecosystem
 
+#### Hephaestus
+
+> **Concept**: Local runtime for packaging and routing coding agents and reusable skills across Claude Code, Codex, and Cursor.
+
+**Architecture**: Python CLI/runtime with a Claude Code plugin marketplace manifest, reusable `skills/`, local memory/ontology state, MCP-aware routing, and policy/security gates around agent execution. Rather than replacing the coding host, it sits beside host tools and packages agent capabilities so the same workflows can be installed and invoked from multiple developer environments.
+
+**Key Trade-off**: Strong portability across coding-agent hosts at the cost of being a coordination/runtime layer, not a standalone chat app or end-user assistant.
+
+**When to Choose**: You want a local, developer-owned way to package agent skills, route them through Claude Code/Codex/Cursor-style workflows, and keep memory and policy controls near the working repo.
+
+`Python` · `Apache-2.0` · [agentlas-ai/Hephaestus](https://github.com/agentlas-ai/Hephaestus) · ![Stars](https://img.shields.io/github/stars/agentlas-ai/Hephaestus?style=flat-square)
+
+---
+
 #### AstrBot
 
 > **Concept**: 14+ IM platforms, large plugin marketplace, desktop app. Pre-dates the Claw ecosystem (originally QQChannelChatGPT, created Dec 2022) — the most mature codebase listed here.
@@ -499,6 +513,7 @@ This guide maps that design space.
 | **Multi-layer (default-on)** | ZeptoClaw, NullClaw | ZeptoClaw: 6 sandbox options + 9 security layers. NullClaw: tiered auto-detection (Landlock → Firejail → Bubblewrap → Docker) |
 | **Kernel Enforcement** | Autobot | Mount namespaces via bubblewrap (OS-level, not application-level) |
 | **Command Approval** | OpenClaw, Hermes, OpenCrabs | Allowlists and user approval gates. Hermes adds SSRF protection + OSV malware scanning |
+| **Runtime Policy Gates** | Hephaestus | Local runtime checks and policy gates wrap packaged agent and skill execution across supported coding hosts |
 | **Process Isolation** | TinyClaw | Each messaging channel runs as a forked child process |
 | **Hardware Isolation** | MimiClaw | FreeRTOS on dedicated microcontroller — no shared OS |
 
@@ -521,6 +536,7 @@ This guide maps that design space.
 | **Mixed native + compatible** | ZeptoClaw (repo claims vary: 9-16), OpenFang (26-27), AstrBot (10+) | Core providers native, rest via OpenAI-compatible API |
 | **Multi-provider with fallback** | OpenCrabs | Priority order: Anthropic → OpenAI → GitHub → Gemini → OpenRouter → others |
 | **Claude-primary + compatible** | NanoClaw | Claude Agent SDK primary, but supports Ollama, Together AI, Fireworks, and any Anthropic-compatible endpoint |
+| **Host-runtime routing** | Hephaestus | Routes packaged agent workflows across Claude Code, Codex, and Cursor-style hosts instead of owning the model/provider stack |
 | **LiteLLM abstraction** | TrinityClaw | Python LiteLLM for multi-provider routing |
 | **Vercel AI SDK** | SupaClaw | TypeScript multi-provider via Vercel |
 
@@ -549,6 +565,7 @@ This guide maps that design space.
 | **Enterprise sandbox** | NemoClaw (wraps OpenClaw in NVIDIA OpenShell) |
 | **HPC cluster** | Hermes (Singularity) |
 | **Desktop native** | OpenClaw (macOS/iOS/Android), OpenFang (Tauri) |
+| **Local developer runtime** | Hephaestus (Claude Code, Codex, Cursor workflows) |
 | **Serverless (Supabase)** | SupaClaw (Edge Functions + pg_cron, dashboard for management) |
 
 ---
@@ -579,11 +596,12 @@ Sorted by GitHub stars (live badges above, snapshot below for reference).
 | 17 | [ZeptoClaw](https://github.com/qhkm/zeptoclaw) | Rust | Security-first | ~587 |
 | 18 | [FastClaw](https://github.com/fastclaw-ai/fastclaw) | Go | Zero-dependency | ~539 |
 | 18 | [HermitClaw](https://github.com/brendanhogan/hermitclaw) | Python | Autonomous creature | ~319 |
-| 19 | [Autobot](https://github.com/crystal-autobot/autobot) | Crystal | Efficient | ~70 |
-| 20 | [SupaClaw](https://github.com/vincenzodomina/supaclaw) | TypeScript | Serverless | ~58 |
-| 21 | [BabyClaw](https://github.com/yogesharc/babyclaw) | JavaScript | Minimal | ~15 |
-| 22 | [ClawDroid](https://github.com/KarakuriAgent/clawdroid) | Go/Kotlin | Android | ~10 |
-| 23 | [TrinityClaw](https://github.com/TrinityClaw/trinity-claw) | Python | Dynamic skills | ~5 |
+| 19 | [Hephaestus](https://github.com/agentlas-ai/Hephaestus) | Python | Local runtime | ~96 |
+| 20 | [Autobot](https://github.com/crystal-autobot/autobot) | Crystal | Efficient | ~70 |
+| 21 | [SupaClaw](https://github.com/vincenzodomina/supaclaw) | TypeScript | Serverless | ~58 |
+| 22 | [BabyClaw](https://github.com/yogesharc/babyclaw) | JavaScript | Minimal | ~15 |
+| 23 | [ClawDroid](https://github.com/KarakuriAgent/clawdroid) | Go/Kotlin | Android | ~10 |
+| 24 | [TrinityClaw](https://github.com/TrinityClaw/trinity-claw) | Python | Dynamic skills | ~5 |
 
 ---
 
