@@ -45,9 +45,9 @@
 
 **意見と最上級表現**: 「最も監査しやすい」や「最大限のセキュリティを目指した設計」といった表現は、設計意図とこのエコシステム内での相対的な位置づけを示すものであり、絶対的なベンチマークではない。正式なセキュリティ監査やパフォーマンス比較は実施していない。
 
-**ライセンスに関する警告**: 調査時点で2つのプロジェクト（HermitClaw、DroidClaw）にLICENSEファイルが存在しなかった。ライセンスファイルがない場合、口頭での主張にかかわらず、法的には「全権利留保」となる。依存する前にリポジトリを確認されたい。
+**ライセンスに関する警告**: 調査時点で2つのプロジェクト（HermitClaw、DroidClaw）にLICENSEファイルが存在しなかった。ライセンスファイルがない場合、口頭での主張にかかわらず、法的には「全権利留保」となる。依存する前にリポジトリを確認されたい。FastClawは他者向けのホスティングを制限する独自のCommunity Licenseを採用しているため、オープンソースではなくソースアベイラブルである。
 
-**鮮度**: スター数やバージョン番号はスナップショットである。各エントリ上部のshields.ioバッジはリアルタイムのものである。「人気順」テーブルは特定時点のリファレンスである。2026年12月に追加したエントリは、2026年12月24日時点の各リポジトリのデフォルトブランチで確認した。
+**鮮度**: スター数やバージョン番号はスナップショットである。各エントリ上部のshields.ioバッジはリアルタイムのものである。「人気順」テーブルは特定時点のリファレンスである。全40エントリを、2026年12月24日時点の各リポジトリのデフォルトブランチと最新リリースで確認した。アーキテクチャマップのバイナリサイズは、それらのリリースファイルから取得した。
 
 **非関連**: 本ガイドは掲載プロジェクトのいずれからも推薦・提携を受けていない。メンテナの方で不正確な情報を発見された場合は、Issueを開いていただきたい。
 
@@ -94,28 +94,27 @@
   │                  │                                │
   │  Embedded/Edge   │          Server/Cloud          │
   │                  │                                │
-  │  NullClaw  678KB │  nanobot ··· NanoClaw          │
-  │  MimiClaw  ~2MB  │  BabyClaw · TinyClaw           │
-  │  Autobot   2MB   │  Hermes ··· AstrBot            │
-  │  PicoClaw  ~8MB  │  TrinityClaw · SupaClaw        │
-  │  ZeptoClaw ~6MB  │  HermitClaw                    │
+  │  MimiClaw  ~1MB  │  nanobot ··· NanoClaw          │
+  │  NullClaw  4-6MB │  BabyClaw · TinyClaw           │
+  │  Autobot  3-10MB │  Hermes ··· AstrBot            │
+  │  ZeptoClaw 7-11MB│  TrinityClaw · SupaClaw        │
+  │  PicoClaw  ~35MB │  HermitClaw                    │
   │                  │                                │
-  │  ZeroClaw  ~9MB  │  MicroClaw · OpenCrabs         │
-  │  FastClaw (Go)   │  NemoClaw (OpenClaw wrapper)   │
-  │                  │  Moltis ···· IronClaw           │
-  │                  │  OpenFang ·· OpenClaw           │
+  │  ZeroClaw 46-82MB│  MicroClaw · OpenCrabs         │
+  │  FastClaw  (Go)  │  Moltis ··· IronClaw           │
+  │                  │  OpenFang ·· OpenClaw          │
   │                  │  DeerFlow · JiuwenSwarm        │
   │                  │  QwenPaw · Octop · CowAgent    │
   │                  │  Agent Zero · Cloudflare OS    │
   │                  │                                │
-  │  ◄── Rust/Zig/C/Go ──►  │  ◄── TS/Python ──►     │
-  │  compile to binary       │  need runtime          │
+  │  ◄─ compiled ─►  │  ◄─ larger Rust, TS, Python ─► │
+  │  single binary   │  often needs a runtime         │
   ├──────────────────┼────────────────────────────────┤
   │  Desktop app     │  goose · OpenHuman · Osaurus   │
   │                  │  LobsterAI · MagenticLite · nod│
   ├──────────────────┼────────────────────────────────┤
   │  Hosts other     │  OpenShell · moltworker        │
-  │  agents          │  (NemoClaw builds on OpenShell)│
+  │  agents          │  NemoClaw (uses OpenShell)     │
   └──────────────────┴────────────────────────────────┘
                      │
   Learning    Static │ ──────────────────► Self-improving
@@ -127,7 +126,7 @@
                      │  BabyClaw (personality cron)
 ```
 
-**読み方**: 左側はコンパイル済みの単一バイナリエージェントをサイズ順に配置。右側はランタイム依存のエージェント。下部の軸は学習・自己改善能力を持つエージェントを示す。下段には、デスクトップアプリと、他のエージェントを動かす基盤層をまとめている。
+**読み方**: 左側はサイズ順に並べた小型のコンパイル済みエージェント。右側はサーバー級のエージェントで、ランタイムが必要なものと、規模の大きいRust製のものを含む。サイズは各プロジェクトの最新リリースのバイナリを展開した値で、幅はプラットフォームによる違いを示す。下部の軸は、学習または自己改善するエージェントを示す。下段の帯には、デスクトップアプリと、他のエージェントをホストするレイヤーを並べた。
 
 ---
 
@@ -137,13 +136,13 @@
 
 #### OpenClaw
 
-> **コンセプト**: オリジナル。22以上のチャネルからのメッセージをリトライ/フォールバックロジック付き実行パイプラインにルーティングする、ハブ・アンド・スポーク型ゲートウェイ。
+> **コンセプト**: オリジナル。1つのGatewayプロセスが、アシスタントを25以上のメッセージングチャネルと、デスクトップ・モバイルのネイティブアプリにつなぐ。
 
-**アーキテクチャ**: 大規模なTypeScriptモノレポ（ソース監査では.ts/.jsファイルで約200K LOCを計測。コミュニティでは約500Kとの言及があるが未検証）。メッセージはポート18789のGateway WebSocket経由で流入する。実行パイプラインはキューポリシー、リトライ/フォールバック、優先度システムによるスキル解決（ワークスペース → バンドル → プラグイン）を処理する。状態管理とメモリインデクシングは内部で行われる。
+**アーキテクチャ**: 非常に大きなTypeScriptモノレポ。テストを除く`src/`と`extensions/`のTypeScriptだけで約410万行を数えた。Gatewayはポート18789で待ち受け、セッション、ツール、イベント、チャネルを管理する。チャネルとモデルプロバイダーに加え、エージェントハーネス（Claude、Codex、ローカルモデル）もプラグインである。スキル名が重複した場合は、ワークスペースのものが個人用、管理対象、バンドルのものより優先される。メモリはワークスペース内の通常のMarkdown。記憶を統合する「Dreaming」ジョブは2026年12月に削除された。
 
-**主要なトレードオフ**: 機能の網羅性を最大化する代わりに、複雑性という代償を払う。コードベースが大きすぎて一人ではレビューしきれない。`openclaw doctor --fix` コマンドは、障害モードが多数あることを前提に用意されたものである。
+**主要なトレードオフ**: 機能の網羅性を最大化する代わりに、複雑性という代償を払う。コードベース全体を一人でレビューすることはできない。サンドボックスはデフォルトで無効のため、バックエンド（Docker、Podman、SSH、OpenShell）を有効にするまで、メインセッションのツールはホスト上で実行される。
 
-**選定の指針**: iOS/Androidネイティブアプリ、音声ウェイク、ライブキャンバス、ブラウザベースのオンボーディング、そしてエコシステム最大のコミュニティを備えた、プロダクション対応のアシスタントが必要な場合。
+**選定の指針**: macOS、iOS、Android、Windows、Linuxのネイティブアプリと最大のコミュニティを備えた、最も守備範囲の広いアシスタントが必要な場合。開発は独立した非営利団体OpenClaw Foundationが担う。
 
 `TypeScript` · `MIT` · [openclaw/openclaw](https://github.com/openclaw/openclaw) · ![Stars](https://img.shields.io/github/stars/openclaw/openclaw?style=flat-square)
 
@@ -151,15 +150,15 @@
 
 #### NemoClaw
 
-> **コンセプト**: エージェントではなく、セキュリティハーネスである。OpenClawをNVIDIA OpenShell内で実行し、カーネルレベルのサンドボックスとマネージドNVIDIA推論を提供する。
+> **コンセプト**: エージェントではなくデプロイツール。1つのYAMLファイルにエージェントを記述すると、NemoClawがそれぞれをNVIDIA OpenShellのサンドボックスで実行する。
 
-**アーキテクチャ**: NemoClawはOpenClawプラグイン＋CLIオーケストレーターであり、スタンドアロンのエージェントではない。NVIDIA OpenShellを介してLandlock + seccomp + ネットワーク名前空間サンドボックスを作成し、推論をNVIDIA Nemotronモデル（120B/253B/49B/30B）にルーティングし、バイナリ単位のネットワークポリシーを強制する（例: Claude Codeは`api.anthropic.com/v1/messages`へのPOSTのみ許可）。SSRF保護は完全なIPv4/IPv6 CIDR範囲を検証する。サンドボックスイメージはSHA256ダイジェストでピン留めされる。エージェントループは持たない — それはOpenClaw側に存在する。
+**アーキテクチャ**: v0.1でRustに書き直された。OpenClaw専用だった以前のTypeScript版は`v0`ブランチに残っている。`nemoclaw plan`で変更をプレビューし、`nemoclaw apply`で適用する。内部ではOpenTofuプロバイダーを使う。ドキュメントはOpenClawとHermesから始めるよう案内しており、LangChain Deep Agents、Claude、Codex、OpenCode、Piなどのハーネスにも対応する。OpenShellはLandlockとプロセス制限に加え、宛先ごと・バイナリごとのネットワークルールを適用する。モデルはホスト型エンドポイントか、NemoClawが管理するvLLM、Ollama、llama.cppのサービスを使う。
 
-**主要なトレードオフ**: エンタープライズグレードのカーネル分離の代わりに、OpenClaw + NVIDIA OpenShellを前提条件とする。単体では動作しない。
+**主要なトレードオフ**: 構成要素が増える代わりに、再現可能でレビューできるデプロイが得られる。OpenShellと、コンテナランタイムまたはKubernetesが必要。分離プリセットはLandlockを`best_effort`モードで使うため、適用できないホストでもそのまま起動する。
 
-**選定の指針**: 規制対象や高セキュリティ環境でOpenClawを運用し、Landlock/seccomp分離、きめ細かいネットワークエグレス制御、マネージドNVIDIA推論が必要な場合。アルファ版であり、プロジェクト自身のドキュメントによればプロダクション対応には至っていない。
+**選定の指針**: OpenClawやHermes、あるいは複数のエージェントを並行して運用し、サンドボックス、外向き通信ルール、モデルルーティングをバージョン管理したい場合。まだアルファ版で、リリース間でスキーマが変わることがあり、状態の移行手段はない。
 
-`TypeScript` · `Apache-2.0` · [NVIDIA/NemoClaw](https://github.com/NVIDIA/NemoClaw) · ![Stars](https://img.shields.io/github/stars/NVIDIA/NemoClaw?style=flat-square)
+`Rust` · `Apache-2.0` · [NVIDIA/NemoClaw](https://github.com/NVIDIA/NemoClaw) · ![Stars](https://img.shields.io/github/stars/NVIDIA/NemoClaw?style=flat-square)
 
 ---
 
@@ -209,27 +208,27 @@
 
 #### NanoClaw
 
-> **コンセプト**: コンテナでサンドボックス化されたアシスタント。設定ファイル不要 — ソースをフォークし、Claude Codeで直接編集する。
+> **コンセプト**: エージェントのセッションごとに専用コンテナで実行する。設定はほとんどなく、ソースをフォークしてコーディングエージェントに変更させる。
 
-**アーキテクチャ**: `src/`に約20のコアTypeScriptソースファイル（テストやスキルを含めると合計70以上）。各チャットセッションに専用のDockerコンテナが割り当てられる（macOSではApple Containerによりほぼ瞬時に起動）。OneCLI Agent Vaultによる資格情報管理でAPIキーをコンテナ外に保持。状態管理はファイルシステムベースのIPC（`data/ipc/{group}/`内のJSONファイル）。主にAgent SDK経由のClaude利用だが、APIプロキシを介してOllamaによるローカルモデルもサポートする。
+**アーキテクチャ**: Node.jsのホストプロセス1つで動作し、テストを除く`src/`はTypeScriptファイル約245個（約4万行）。ホストとコンテナはセッションごとのSQLiteファイル2つだけで通信し、各ファイルに書き込む側は1つに限られる。チャネルや別のランタイムはコアに含まれず、`/add-slack`や`/add-codex`などのスキルがフォークにコピーする。デフォルトのランタイムはClaude Agent SDKで、Codex、Cursor、OpenCodeも選べる。OllamaはAnthropic互換エンドポイント経由で使える。資格情報ゲートウェイ（デフォルトはOneCLI Agent Vault）がコンテナの外でAPIキーを注入する。
 
-**主要なトレードオフ**: シンプルさとセキュリティの代わりに、アップグレード容易性を犠牲にする。各フォークは意図的に分岐する — 「大量生産品ではなく、あなた仕様」。
+**主要なトレードオフ**: 強力な分離と自分向けのコードベースが得られる代わりに、アップグレードが難しくなる。フォークは意図的に分岐していく。コアも初期の「約20ファイル」から大きく成長した。それ以外の外向き通信をすべて遮断する機能は、明示的な有効化が必要。
 
-**選定の指針**: 小規模で監査可能なコードベースと強固なコンテナ分離を求め、設定ファイルの代わりにソースコードを直接編集することに抵抗がない場合。
+**選定の指針**: デフォルトでのコンテナ分離が必要で、設定ファイルを書くよりも、コーディングエージェントの助けを借りてコードを変更したい場合。
 
-`TypeScript` · `MIT` · [qwibitai/nanoclaw](https://github.com/qwibitai/nanoclaw) · ![Stars](https://img.shields.io/github/stars/qwibitai/nanoclaw?style=flat-square)
+`TypeScript` · `MIT` · [nanocoai/nanoclaw](https://github.com/nanocoai/nanoclaw) · ![Stars](https://img.shields.io/github/stars/nanocoai/nanoclaw?style=flat-square)
 
 ---
 
 #### nanobot
 
-> **コンセプト**: OpenClawの機能の99%を約4,000行のPythonで実現。学術機関（HKU Data Intelligence Lab）の支援を受けている。
+> **コンセプト**: HKU Data Intelligence Labによるセルフホスト型のPythonエージェントワークスペース。約4,000行のエージェントとして始まり、今ではWeb、ターミナル、チャットのインターフェースを備えた製品になった。
 
-**アーキテクチャ**: `nanobot/`は18以上のサブディレクトリ（agent、channels、providers、skills、securityなど — 合計97以上のPythonファイル）を持つPythonパッケージ。「約4K コアLOC」と謳われているが、これはエージェントループのサブセットのみを指す（`core_agent_lines.sh`で検証済み。commands、providers、security、templatesを明示的に除外）。Anthropicのプロンプトキャッシュによるエンドツーエンドストリーミング。「Dream」二段階メモリがライブ会話と統合された長期知識を分離する。
+**アーキテクチャ**: 1つのPythonゲートウェイがWebUI、ターミナルUI、18のチャネルパッケージを受け持つ。テストを除く`nanobot/`パッケージはPythonファイル約520個（約14.1万行）で、以前の「コア4K行」を数えるスクリプトはなくなった。「Dream」は要約済みの会話を定期的に見直し、長期記憶を更新するジョブ。execツールはLinuxではbubblewrap、macOSではSeatbeltでサンドボックス化できる。
 
-**主要なトレードオフ**: エージェントループのコアが小さい代わりに、周辺のコードベースは大きい。「4K LOC」は監査可能なコアを指し、プロジェクト全体のことではない。
+**主要なトレードオフ**: 洗練されたインターフェースと幅広いチャネル対応を得た代わりに、有名になった理由である小さく読みやすいコアは失われた。execのサンドボックスは明示的な有効化が必要。
 
-**選定の指針**: 半日で読み切れる規模のPythonネイティブエージェントで、強力なマルチチャネル対応（中国系プラットフォームを含む12以上）と学術的な厳密性を求める場合。
+**選定の指針**: 優れたブラウザUIと、欧米・中国両方のチャネル（DingTalk、Feishu、QQ、WeChat、WeCom）を備えたPythonエージェントが欲しく、全コードを読む必要はない場合。
 
 `Python` · `MIT` · [HKUDS/nanobot](https://github.com/HKUDS/nanobot) · ![Stars](https://img.shields.io/github/stars/HKUDS/nanobot?style=flat-square)
 
@@ -253,13 +252,13 @@
 
 #### ZeroClaw
 
-> **コンセプト**: 7つのRustトレイトでシステム全体を定義。設定でコンポーネントを差し替え可能。ESP32ファームウェアからクラウドまでデプロイ対応。
+> **コンセプト**: プロバイダー、チャネル、ツール、メモリ、ハードウェアをすべてトレイトとして定義した、単一のRustバイナリ。何をコンパイルするかはCargo feature、何を使うかはTOMLで決める。
 
-**アーキテクチャ**: コアシステムはRustトレイト（providers、channels、tools、memory、tunnels、peripherals）として定義。すべてがコンパイル時ポリモーフィズムであり、ランタイムオーバーヘッドはゼロ。設定駆動のコンポーネント切り替えにより、使用する実装をコードの変更なしにTOMLで選択可能。シークレットは保存時に暗号化される。CIに129以上のセキュリティテスト。
+**アーキテクチャ**: 小さなカーネルを中心に約30のクレートがあり、共通のトレイトは`zeroclaw-api`にまとまっている。READMEによればチャネルは30以上、モデルプロバイダーは約20で、フォールバックとルーティングに対応する。SOPエンジンは、承認ゲート付きの手順をイベントに応じて実行する。ESP32、STM32、Arduinoなどのボードは周辺機器として扱う。ボード上では小さなファームウェアだけが動き、ホストがシリアル経由で制御する。エージェント自体はホストで動く。デフォルトの自律性は`supervised`で、中リスクの操作は承認が必要、高リスクの操作はブロックされる。
 
-**主要なトレードオフ**: Rustのコンパイル時保証とゼロオーバーヘッドの代わりに、コントリビューターの参入障壁が高い。拡張にはRustの知識が必要。
+**主要なトレードオフ**: 幅広い機能と安全なデフォルトの代わりに、サイズが大きくなった。v0.9.1のバイナリはApple Siliconで46MB、x86-64 Linuxで82MBあり、初期の8.8MBとは大きく異なる。利用できるOSサンドボックスがない場合、`auto`モードはサンドボックスなしで動作する。
 
-**選定の指針**: ESP32からクラウドまで最も広いデプロイ範囲と最小フットプリント（RAM 5MB未満、起動10ms未満、バイナリ8.8MB）を求め、Rustに抵抗がない場合。
+**選定の指針**: 多数のチャネル、ハードウェア制御、承認ルールを備えた1つのRustサービスが欲しく、サイズが重要なら自分で絞り込んでビルドできる場合。
 
 `Rust` · `MIT/Apache-2.0` · [zeroclaw-labs/zeroclaw](https://github.com/zeroclaw-labs/zeroclaw) · ![Stars](https://img.shields.io/github/stars/zeroclaw-labs/zeroclaw?style=flat-square)
 
@@ -267,13 +266,13 @@
 
 #### IronClaw
 
-> **コンセプト**: プライバシー最優先。資格情報がゲストWASMメモリに入ることはない。すべてのリクエストとレスポンスが漏洩スキャンされる。
+> **コンセプト**: プライバシー最優先。信頼できないツールはWebAssembly内で実行され、資格情報を見ることはない。リクエストとレスポンスは漏洩がないかスキャンされる。
 
-**アーキテクチャ**: WASMサンドボックスパイプライン: WASM → 許可リスト → 漏洩スキャン → 資格情報 → 実行 → 漏洩スキャン → WASM。専用のセーフティレイヤーがプロンプトインジェクション防御を担当。トレイトシステムはZeroClawのモデルを拡張し、追加機能（データベース、エンベディング、ネットワークポリシー）を提供する。WASMケイパビリティでリソースアクセスを制御。
+**アーキテクチャ**: OpenClawに着想を得たRustによる再実装。旧エンジンは削除され、「Reborn」に置き換えられた。Rebornは10系統のクレートからなり、すべての副作用は、権限と復旧を担うカーネル境界を通らなければならない。WASMツールの呼び出しは、許可リスト、漏洩スキャン、資格情報の注入、実行、2回目の漏洩スキャンの順に処理される。シークレットはAES-256-GCMで暗号化される。長いジョブは、ジョブごとのトークンを持つDockerワーカーで実行できる。
 
-**主要なトレードオフ**: セキュリティを最大化する代わりに、WASMサンドボックスとダブル漏洩スキャンによるパフォーマンスオーバーヘッドが発生する。
+**主要なトレードオフ**: 厳格な分離の代わりに、オーバーヘッドがあり、接続先も限られる。パッケージ化されたチャットチャネルはTelegramとSlackで、ほかにWeb UI、ターミナル、Webhookがある。
 
-**選定の指針**: 機密データを扱い、資格情報の境界制御を伴うWASMレベルの分離が必要な場合。NEAR AIの支援を受けている。
+**選定の指針**: 機密データを扱い、ツールが資格情報に触れられない設計を求める場合。NEAR AIが支援。
 
 `Rust` · `MIT/Apache-2.0` · [nearai/ironclaw](https://github.com/nearai/ironclaw) · ![Stars](https://img.shields.io/github/stars/nearai/ironclaw?style=flat-square)
 
@@ -281,13 +280,13 @@
 
 #### OpenFang
 
-> **コンセプト**: 7つのバンドル済み自律型「Hands」を備えた「Agent OS」。人間のプロンプトなしで24時間365日稼働する。
+> **コンセプト**: **上流リポジトリはアーカイブ済み。** 同梱の「Hands」が、指示なしでスケジュールに従って動く「Agent OS」。
 
-**アーキテクチャ**: 14のRustクレート: kernel、runtime、api、channels、memory、types、skills、hands、extensions、wire、cli、desktop、migrate、xtask。7つのバンドルHands（Clip、Lead、Collector、Predictor、Researcher、Twitter、Browser）は常時稼働の自律型エージェントであり、ユーザーのメッセージを待たない。カスタムOFP P2Pプロトコル（HMAC-SHA256相互認証）。WASMデュアルメーターサンドボックス（Merkleハッシュチェーン監査とテイント追跡付き）。
+**アーキテクチャ**: 14のRustクレートで構成される。ソースには9つのHandsが同梱されている（READMEの表記は7つのまま）: Clip、Lead、Collector、Predictor、Researcher、Twitter、Browser、Trading、Infisical Sync。相互認証付きのP2Pプロトコル、使用量を制限するWASMサンドボックス、ハッシュチェーン監査ログ、テイント追跡も文書化されている。
 
-**主要なトレードオフ**: Rustエコシステム内で大きなスコープ（プロジェクトは137K LOC、40チャネルアダプター、26〜27プロバイダーを主張 — 上流ソースによって異なる）を持つ代わりに、複雑性がOpenClawに近づく。
+**主要なトレードオフ**: 範囲は広い（プロジェクトの主張では137K行、40のチャネルアダプター、27のプロバイダー）が、メンテナンスは終了している。最終リリースは2026年5月のv0.6.9で、リポジトリは読み取り専用のため、セキュリティ修正も止まっている。
 
-**選定の指針**: リアクティブではなくプロアクティブに動作する自律型エージェントと、本格的なセキュリティ（16の個別セキュリティシステム）、Tauriデスクトップアプリが必要な場合。
+**選定の指針**: スケジュール駆動で自ら動く設計を研究したい場合や、フォークを自分で保守するつもりの場合。新規導入には勧めない。
 
 `Rust` · `MIT/Apache-2.0` · [RightNow-AI/openfang](https://github.com/RightNow-AI/openfang) · ![Stars](https://img.shields.io/github/stars/RightNow-AI/openfang?style=flat-square)
 
@@ -295,13 +294,13 @@
 
 #### Moltis
 
-> **コンセプト**: 約46のモジュラークレート（プロジェクトREADMEによる）。監査性を重視した設計 — エージェントループは約5,000 LOCに収まる。
+> **コンセプト**: 単一のRustバイナリで動く常駐型の個人エージェントサーバー。部分ごとに監査できるよう、多数のクレートに分割されている。
 
-**アーキテクチャ**: ゲートウェイパターン: User → Moltis → Axum HTTP/WS経由でLLMプロバイダー。ハイブリッドメモリがSQLite FTSとベクトルエンベディングを組み合わせ、セッション横断のリコールを実現。XChaCha20-Poly1305暗号化（Argon2id鍵導出）。音声サポート（複数のTTS・STTプロバイダー）。チェックポイントからのセッション分岐。Sigstoreキーレス署名によるリリース署名。注: プロジェクトはワークスペースレベルで`#[deny(unsafe_code)]`を設定しているが、FFI/WASMインターフェース用に特定のクレートでは`#[allow(unsafe_code)]`を使用している — Rustでは一般的なパターンだが、「unsafeゼロ」が判断基準の場合は留意されたい。
+**アーキテクチャ**: リポジトリには現在76のクレートがある（READMEでは59）。READMEによれば、エージェントランナーとモデルインターフェースは約7,500行に収まる。コマンドはDocker、Podman、Apple Containerのサンドボックスで、セッションごとに分離して実行される。メモリはSQLiteの全文検索とベクトルを組み合わせ、保管庫はXChaCha20-Poly1305とArgon2idを使う。音声（TTS 8種、STT 7種）と、デスクトップ、iOS、Androidのクライアントを備え、ACPで外部エージェントも動かせる。`unsafe`コードはワークスペース全体で禁止されているが、Swiftブリッジ、ツール、ローカルモデルのラッパーなど一部のクレートは例外である。
 
-**主要なトレードオフ**: セキュリティと監査性の代わりに、バイナリサイズが大きい（プロジェクト自身のREADMEによれば44MB — Web UI＋音声エンジン込み）。
+**主要なトレードオフ**: セキュリティと監査のしやすさの代わりに、サイズが大きい。2026年10月リリースのLinux x86-64バイナリは、展開すると186MBになる。
 
-**選定の指針**: Rustの安全性保証に加え、音声サポートとコンパクトでレビュー可能なエージェントループを求める場合。
+**選定の指針**: Rustの安全性保証とともに、音声、ネイティブクライアント、レビュー可能なエージェントループが欲しい場合。
 
 `Rust` · `MIT` · [moltis-org/moltis](https://github.com/moltis-org/moltis) · ![Stars](https://img.shields.io/github/stars/moltis-org/moltis?style=flat-square)
 
@@ -309,11 +308,11 @@
 
 #### ZeptoClaw
 
-> **コンセプト**: 9層のセキュリティがデフォルトですべて有効。設定不要。バイナリ約6MB、ワークスペースあたりRAM約6MB。
+> **コンセプト**: 9つのセキュリティレイヤーが、設定なしですべてデフォルトで有効。READMEによればバイナリは約6MB、テナントあたりのRAMは約6MB。
 
 **アーキテクチャ**: MessageBusがChannels → Agent Loop → Provider Stackへルーティング。9つのセキュリティレイヤーがすべてデフォルトで有効: (1) サンドボックス（6種のランタイムオプション）、(2) プロンプトインジェクション検出、(3) シークレット漏洩スキャナー、(4) ポリシーエンジン、(5) 入力バリデーター、(6) シェルブロックリスト、(7) SSRF防止、(8) チェーンアラート（書き込み→実行のような危険なシーケンスを検知）、(9) ツール承認ゲート。
 
-**主要なトレードオフ**: セキュリティをデフォルトで担保する（一部ソースでは7層と記載されるが実際は9層）代わりに、柔軟性が制限される。マルチテナント対応可能（ワークスペースあたり約6MBで数百のワークスペース）だが、許可する操作に関して強い方針を持つ。
+**主要なトレードオフ**: デフォルトで安全な代わりに、柔軟性は低い。1台のVPSで数百テナントを運用できる設計だが、許可範囲は厳しく決められている。v0.9.2のリリースバイナリはプラットフォームにより7-11MB。18のプロバイダーと10の内蔵チャネルに対応する。
 
 **選定の指針**: 複数ユーザー向けにエージェントをホスティングし、テナントごとの設定なしでデフォルトの強固なセキュリティが必要な場合。
 
@@ -323,11 +322,11 @@
 
 #### OpenCrabs
 
-> **コンセプト**: 自己書き換え型エージェント。自身のソースコードを編集し、リビルドし、`exec()`でホットリスタートする。
+> **コンセプト**: 自己書き換え型エージェント。自身のソースを編集し、ビルドとテストを経て、`exec()`でホットリスタートできる。
 
-**アーキテクチャ**: ターン間で編集可能なライブファイル（SOUL、IDENTITY、USER、AGENTS、TOOLS、MEMORY）を持つBrainシステム。`/rebuild`はソースを`~/.opencrabs/source/`にクローンし、ビルドし、`exec()`で実行中プロセスを置換する。ローカルエンベディングはembeddinggemma-300M（768次元、外部API不要）。`zeroize`クレートでAPIキーをRAMからクリアする。A2A Protocol（Agent-to-Agent）をJSON-RPC 2.0で実装。
+**アーキテクチャ**: 1つのRustコードベースから、ターミナルアプリと（v0.6以降は）デスクトップアプリが作られる。Brainファイル（SOUL、IDENTITY、USER、AGENTS、TOOLS、MEMORY）は実行中に編集できる。実験的な自己改善ループは、ツールの結果とユーザーの訂正を記録し、確認なしでBrainファイルを書き換える。`/evolve`は検証済みのリリースバイナリを導入し、自動更新はデフォルトで有効。検索はFTS5とローカルのembeddinggemma-300Mベクトルを組み合わせる。`zeroize`でRAM上のAPIキーを消去し、エージェント同士はA2Aプロトコルで通信できる。
 
-**主要なトレードオフ**: 真の自己書き換えの代わりに、安定性を犠牲にする。自身を書き換えるエージェントは自身を壊す可能性がある。
+**主要なトレードオフ**: 真の自己書き換えの代わりに、安定性と監督が犠牲になる。デフォルトではツールが確認なしで実行される（`approval_policy = "auto-always"`）ため、主なアクセス境界はチャネルの許可リストになる。リリースバイナリは100MBを超える。
 
 **選定の指針**: 自身のコードやツールを書き換えることで学習するエージェントと、並列セッション用のtmuxスタイルTUIが欲しい場合。
 
@@ -337,13 +336,13 @@
 
 #### MicroClaw
 
-> **コンセプト**: 16のチャネルアダプターを備えたRustエージェント（ソース監査による: Telegram、Discord、Slack、Feishu/Lark、IRC、Web、Matrix、DingTalk、Email、iMessage、Nostr、QQ、Signal、WeChat、WhatsApp、ACP）。
+> **コンセプト**: 1つのRustエージェントエンジンを、常駐サーバーと組み込み用SDKクレートの2つの形で提供する。
 
-**アーキテクチャ**: Rustで書き直された統合エージェントループ。ドキュメント処理組み込み（PDF、DOCX、XLSX、PPTX）。ACP（Agent Client Protocol）によるstdioサーバーモード。MCPサポート搭載。`microclaw doctor`で診断、`microclaw upgrade`でセルフアップデート。
+**アーキテクチャ**: セッション、ツールの実行段階、送信メッセージをSQLiteに保存するため、再起動後も作業を再開できる。書き込みが中断された場合は、繰り返さずに停止して確認を求める。シェルコマンドはデフォルトでサンドボックス化される（Seatbelt、bubblewrap/Landlock、Docker）。メモリにはSQLiteか、pgvectorを使うPostgresを選べる。スキル、プラグイン、フック、MCP、A2A、ACPにも対応する。
 
-**主要なトレードオフ**: チャネルの幅広さの代わりに、成熟度が犠牲となる。Telegram、Discord、Slack、Feishu/Lark、IRC、Web、Matrixなどをサポートするが、プロジェクトはプレv1.0（v0.1.x）である。
+**主要なトレードオフ**: 耐久性と組み込みやすさの代わりに、チャネルの幅は狭い。初期には16のアダプターがあったが、v1.0以降、ネイティブチャネルはTelegram、Discord、Slackに絞られ、ほかはWeb UIと汎用Webhookのみとなった。Feishu、WeChat、IRCなどは自前のブリッジが必要。
 
-**選定の指針**: Feishu/Larkや中国系プラットフォームと欧米チャネルの双方をサポートするRustエージェントが必要で、初期段階のソフトウェアに抵抗がない場合。
+**選定の指針**: Rustアプリケーションにエージェントを組み込みたい場合や、再起動をまたぐ長時間の作業が必要な場合。本番環境では`stable`ブランチを使うこと。
 
 `Rust` · `MIT` · [microclaw/microclaw](https://github.com/microclaw/microclaw) · ![Stars](https://img.shields.io/github/stars/microclaw/microclaw?style=flat-square)
 
@@ -353,11 +352,11 @@
 
 #### NullClaw
 
-> **コンセプト**: 678KBバイナリ。50以上のプロバイダー、19チャネル、35以上のツール — すべてRAM 1MB未満で動作。起動は2ms未満。
+> **コンセプト**: Zigで書かれた極小のエージェント。1つの静的バイナリに50以上のプロバイダー、19のチャネル、35以上のツールを収める。
 
 **アーキテクチャ**: Zig、手動vtableインターフェース（関数ポインタテーブル — コンパイラ生成のトレイトオブジェクトオーバーヘッドなし）。`comptime`メタプログラミングでprocマクロ/コード生成の肥大化を回避。SQLiteハイブリッド: ベクトルBLOB + FTS5 + BM25。単一の`build.zig`からARM、x86、RISC-Vへクロスコンパイル。階層型サンドボックス自動検出: Landlock → Firejail → Bubblewrap → Docker。
 
-**主要なトレードオフ**: 極限のミニマリズムの代わりに、エコシステムの成熟度を犠牲にする。ZigのコミュニティはRustやGoより小さい。
+**主要なトレードオフ**: 極限のミニマリズムの代わりに、エコシステムの成熟度は低い。READMEの678KB、RAM約1MBという数値は、サイズ最適化ビルドを2026年2月に計測したもの。v2026.5.29のリリースバイナリは4-6MBである。
 
 **選定の指針**: Raspberry PiのGPIO制御からVPSデプロイメントまで対応する、極めて小さなエージェントバイナリが欲しい場合。
 
@@ -367,11 +366,11 @@
 
 #### PicoClaw
 
-> **コンセプト**: 10ドルのハードウェアで動作するGoの単一バイナリ。RISC-V、ARM、MIPS、x86へクロスコンパイル対応。
+> **コンセプト**: ハードウェアメーカーSipeedによるGoの単一バイナリで、$10のボードを対象とする。RISC-V、ARM、MIPS、x86にクロスコンパイルできる。
 
-**アーキテクチャ**: `cmd/` + `pkg/` + `config/` + `web/`構成。30以上のLLMバックエンドにまたがるプロバイダー抽象化。ネイティブMCP統合。リファレンスターゲット: LicheeRV-Nano（9.90ドル、0.8GHzシングルコア）。コアコードの95%がAI生成（nanobotのアーキテクチャに着想を得つつ、Goでゼロから再構築）。
+**アーキテクチャ**: プロバイダー（30以上）とチャネル（19）をGoのインターフェースで抽象化し、MCPにネイティブ対応する。単純な問い合わせは、ルールに基づいて安価なモデルに振り分ける。新しい2つの機能は明示的な有効化が必要で、子プロセスの分離（Linuxはbubblewrap、Windowsは制限付きトークン）と、過去のターンからスキルの下書きを作る自己進化がある。基準ボードはLicheeRV-Nano。プロジェクトによれば、コアコードの95%はエージェントが書いた。
 
-**主要なトレードオフ**: ハードウェアのアクセシビリティの代わりに、機能の深さを犠牲にする。Goのシンプルさが10ドルデプロイを可能にするが、Rustで利用できる高度なパターンは制限される。
+**主要なトレードオフ**: ハードウェアの選択肢が広い代わりに、成熟度は低い。READMEは、最近のビルドのRAM使用量が10MB未満ではなく10-20MBになり得ると認めており、v0.3.1のバイナリは約35MBある。v1.0より前の本番利用も勧めていない。
 
 **選定の指針**: 安価なハードウェア（Termux経由の旧Androidスマホ、RISC-Vボード、RPi）でエージェントを動かしたく、Goが得意な言語である場合。
 
@@ -383,7 +382,7 @@
 
 > **コンセプト**: ESP32-S3上のC、FreeRTOS。Linux不要、Node.js不要、シェル不要。USB給電で動作。
 
-**アーキテクチャ**: デュアルコア: コア0がI/O処理（WiFi、Telegram、WebSocket、シリアル）、コア1がエージェントループ専用（`xTaskCreatePinnedToCore`でピン留め）。16MBフラッシュ、8MB PSRAM。ReActエージェントループ（ターンあたり最大10イテレーション、LLMレスポンスごとに4並列ツール呼び出し）。
+**アーキテクチャ**: Core 0がI/O（Wi-Fi、Telegram、Feishu、シリアル）を処理し、Core 1が`xTaskCreatePinnedToCore`で固定されたエージェントループを実行する。対象は16MBフラッシュと8MB PSRAMを備えたESP32-S3。1ターンあたり最大24回のツール反復、1レスポンスあたり4つのツール呼び出しが可能。スキルには、チップ上で動くLuaスクリプトを含められる。メモリは問い合わせとの関連度で順位付けし、小さなバイト予算に収める。モデルはリモート（Anthropic、OpenAI、Gemini）を使う。
 
 **主要なトレードオフ**: 最低限の消費電力とコスト（5〜10ドルのボード、約0.5W）の代わりに、計算能力とチャネルが限定される。
 
@@ -397,13 +396,13 @@
 
 #### Hermes Agent
 
-> **コンセプト**: 閉じた学習ループを持つ唯一のエージェント。複雑なタスクが自動的に再利用可能なスキルとなり、以降の使用時にスキル自体が改善される。
+> **コンセプト**: 閉じた学習ループを中心に設計されたエージェント。複雑なタスクが再利用可能なスキルになり、使うほど改善される。
 
-**アーキテクチャ**: 同期型の`AIAgent`クラスが実行: プロンプト構築 → LLM呼び出し → ツールディスパッチ → 結果追加 → ループ（最大90イテレーション）。学習ループ: 複雑なタスクがスキルの自動生成をトリガー → スキルはagentskills.ioドキュメントとして保存 → 以降の使用時にスキルが自己修正 → Honcho弁証法的ユーザーモデリングがセッション横断でユーザー理解を構築。6つのターミナルバックエンド: local、Docker、SSH、Modal（サーバーレス）、Daytona（クラウドワークスペース）、Singularity（HPC）。MCPファーストクラス（OAuthとサンプリングサポート付き）。
+**アーキテクチャ**: `AIAgent`ループは、プロンプトの構築、モデルの呼び出し、ツールの実行を繰り返し、デフォルトでは反復回数に上限がない。複雑なタスクの後にagentskills.io形式でスキルを書き、以後の利用時に改訂する。過去のセッションはFTS5で検索でき、ユーザーモデリングはHonchoプラグインで利用できる。メッセージングプラットフォームのプラグインは21、モデルプロバイダーは30以上。ターミナルバックエンドはローカル、Docker、SSH、Modal、Daytona、Vercel Sandboxの6つを内蔵し、Singularityはプラグインとして提供される。
 
-**主要なトレードオフ**: 学習と柔軟性の代わりに、洗練度を犠牲にする。ネイティブアプリなし、GUIなし — CLI/TUI＋メッセージングプラットフォームのみ。複数LLMプロバイダー（Anthropic、OpenAI、Google、xAI、DeepSeek、Kimi、MiniMax、さらにOpenRouter経由で200以上のモデル）をライブ`/model`スワップで切り替え可能（再起動不要）。
+**主要なトレードオフ**: 学習と柔軟性の代わりに、封じ込めは弱い。コマンドはデフォルトでホスト上で実行され、プロジェクト自身のセキュリティポリシーも、境界と見なせるのは承認プロンプトではなくOSレベルの分離だけだとしている。
 
-**選定の指針**: 時間とともに成長するエージェントで、どこでも（ラップトップから5ドルVPS、HPCクラスターまで）動作し、GUIの洗練度よりモデルの自由度を重視する場合。また、独自モデルの訓練をしている場合（Atropos RLパイプライン）にも。
+**選定の指針**: 使うほど良くなり、ノートPC、サーバー、スマートフォンで使い続けられるエージェントが欲しい場合。現在はデスクトップアプリとモバイルアプリがあり、自前モデルの学習用に軌跡も書き出せる。
 
 `Python` · `MIT` · [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) · ![Stars](https://img.shields.io/github/stars/NousResearch/hermes-agent?style=flat-square)
 
@@ -455,13 +454,13 @@
 
 #### AstrBot
 
-> **コンセプト**: 14以上のIMプラットフォーム、大規模なプラグインマーケットプレイス、デスクトップアプリ。Clawエコシステムに先行（元々はQQChannelChatGPT、2022年12月作成）— ここに掲載されるプロジェクトの中で最も成熟したコードベース。
+> **コンセプト**: 18のプラットフォームアダプターと大規模なプラグインマーケットを持つ、IM向けチャットボットプラットフォーム。Clawエコシステムより前に始まった（2022年12月にQQChannelChatGPTとして開始）。
 
-**アーキテクチャ**: イベントバス＋メッセージパイプライン（2022年以降3回のメジャーリファクタリング）。プラグインマーケットプレイス（プロジェクトは1,000以上のコミュニティプラグインを主張）。自動コンテキスト圧縮。デスクトップ版（AstrBot-desktop）はLinux/macOS対応。WebUIにMonaco Editor。
+**アーキテクチャ**: イベントバスがメッセージパイプラインにつながる。プロジェクトは3,000以上のプラグインがあるとしている。エージェントはシェルとPythonコードを、ローカルまたはサードパーティのサンドボックスで実行できる。ローカルではSeatbeltなどのOS分離の適用を試みるが、プラグインやMCPサーバーは対象外。デスクトップ版とランチャーは別リポジトリにある。
 
-**主要なトレードオフ**: 最大限のプラットフォーム対応とプラグインエコシステムの代わりに、AGPL-3.0ライセンス（このエコシステムで最も制限が厳しい — 商用利用にはソースコードの公開が必要）。
+**主要なトレードオフ**: 幅広いプラットフォーム対応と豊富なプラグインの代わりに、ライセンスはAGPL-3.0となる。改変版をネットワーク経由で提供する場合は、ソースの公開が必要。
 
-**選定の指針**: 幅広いIMプラットフォーム対応（特に中国系: QQ、WeChat Work、Feishu、DingTalk）と成熟したプラグインエコシステムが必要な場合。注: WhatsAppなど一部プラットフォームは「Coming Soon」表記。AGPLライセンスにご注意いただきたい。
+**選定の指針**: 幅広いIM対応、特に中国系プラットフォーム（QQ、WeChat、WeCom、Feishu、DingTalk）が必要な場合。WhatsAppはまだ「Coming Soon」とされている。
 
 `Python` · `AGPL-3.0` · [AstrBotDevs/AstrBot](https://github.com/AstrBotDevs/AstrBot) · ![Stars](https://img.shields.io/github/stars/AstrBotDevs/AstrBot?style=flat-square)
 
@@ -471,7 +470,7 @@
 
 > **コンセプト**: 動的スキル生成機能を備えた「神経系」アーキテクチャ — エージェントが自身で新しいツールを作成し、AST解析でバリデーションする。
 
-**アーキテクチャ**: 中央の`app.py`が29の読み取り専用コアスキルと、エージェントがランタイムにASTバリデーション付きで新しいツールを生成する動的スキルディレクトリを統括。CDP経由で既存のChromeセッションにアタッチ可能 — ログイン済みアカウントに直接アクセスする（APIキー不要）。Googleエコシステムとの深い統合（Calendar、Gmail、Drive、Maps）。ChromaDBベクトルストレージ＋JSONLログ。
+**アーキテクチャ**: 中央の`app.py`（約6,900行）が、読み取り専用の37のコアスキルと、エージェントが自らスキルを追加するフォルダを統括する。追加されたスキルは、ASTパースとモジュール禁止リストで検査される。CDP経由でログイン済みのChromeに接続するため、APIキーなしでユーザーのアカウントを操作できる。Google Calendar、Gmail、Drive、Mapsと連携し、MCPサーバーにも接続でき、15分ごとのハートビートで自分から連絡することもある。モデルはLiteLLMでルーティングする。メモリはChromaDBとJSONLログを使う。
 
 **主要なトレードオフ**: 最大限のケイパビリティ（エージェントが自身のツールを作成＋ブラウザセッションを利用）の代わりに、セキュリティ上の攻撃面が大きい。READMEには「ローカル環境限定」との警告がある。
 
@@ -627,7 +626,7 @@
 
 #### ClawDroid
 
-> **コンセプト**: Goバックエンドを組み込んだネイティブAndroid APK。エージェント全体がデバイス上で動作 — サーバー不要。
+> **コンセプト**: Goバックエンドを内蔵したネイティブAndroid APKで、PicoClawからフォークされた。エージェント全体がデバイス上で動作し、サーバーは不要。
 
 **アーキテクチャ**: Kotlin/Jetpack Composeフロントエンド＋GoバックエンドがAPK内にネイティブライブラリとしてコンパイル。ローカルWebSocket `ws://127.0.0.1:18793`。カテゴリ別に整理された40以上のツール（アラーム、カレンダー、連絡先、コミュニケーション、メディア、ナビゲーション、デバイス制御、設定、Web）。デバイス自動化用のAccessibilityサービス。
 
@@ -657,11 +656,11 @@
 
 #### Autobot
 
-> **コンセプト**: Crystal言語 — Rubyの構文、Cのパフォーマンス。2MBバイナリ、5MB RAM、起動20ms未満。カーネルレベルのサンドボックス。
+> **コンセプト**: Ruby風の構文とコンパイル言語の速度を併せ持つCrystalで書かれている。READMEによればバイナリ3MB、RAM約5MB、起動20ms未満。コマンドはカーネルが強制するサンドボックスで実行される。
 
-**アーキテクチャ**: 98.9% Crystal。Docker/bubblewrapマウント名前空間によるカーネルレベルのサンドボックス（アプリケーションレベルのパスチェックではない）。cronジョブはイベントバスに`channel: "system"`で`InboundMessage`をパブリッシュすることで発火 — cronジョブは文字通り一つのメッセージであり、完全なエージェントターンをトリガーする。JSONL型のセッション管理、50メッセージ閾値でのメモリ統合。
+**アーキテクチャ**: コマンドはDockerまたはbubblewrapのマウント名前空間内で実行されるため、ワークスペース外のファイルはエージェントにとって存在しない。cronジョブは`channel: "system"`でイベントバスに`InboundMessage`を発行し、完全なエージェントターンをトリガーする。セッションはJSONLで、50メッセージの範囲を超えるとメモリを統合する。チャネルはTelegram、Slack、WhatsApp、Zulip。
 
-**主要なトレードオフ**: エコシステム内で最も効率的なリソース利用の代わりに、Crystalの小さなコミュニティがネックとなる。コントリビューターを見つけるのが難しい。
+**主要なトレードオフ**: リソース使用量が少ない代わりに、Crystalのコミュニティが小さく、コントリビューターを見つけにくい。v0.9.1のバイナリはmacOSで約3MBだが、Linuxでは9-10MBある。
 
 **選定の指針**: 単一マシン上で数十の分離されたボットインスタンスを実行したく、Ruby風の構文とC並みのパフォーマンスを評価する場合。
 
@@ -671,15 +670,15 @@
 
 #### FastClaw
 
-> **コンセプト**: 依存関係ゼロのGo単一バイナリ。Telegram/Discord/Slack組み込み、埋め込みWebダッシュボード、goroutineによる並行ツール実行。
+> **コンセプト**: 1つのGoバイナリに収まった「エージェントファクトリー」。多数のユーザー向けに多数のエージェントをホストし、それぞれが独自の人格、メモリ、スキル、チャネルを持つ。
 
-**アーキテクチャ**: `internal/agent/loop.go`（約836行）に完全なReActエージェントループを実装。Gatewayがpub/subメッセージバスでマルチエージェントチームをオーケストレーション。13の組み込みツール（exec、ファイルI/O、web fetch/search、メモリ検索、cron、サブエージェント生成）。JSON-RPC 2.0サブプロセスによるプラグインシステム。MCPサポート（stdio + HTTP）。2つのネイティブLLMプロバイダー: OpenAI互換（OpenAI、DeepSeek、Gemini、Groq、Ollama、OpenRouterをカバー）+ Anthropic Messages API。デュアルレイヤーメモリ: MEMORY.md（LLMが更新する永続的ファクト）+ FTS5検索可能な会話ログ。Skills learnerがN回のツール呼び出し後にパターンを自動抽出。連続する引数のSHA256ハッシュによるループ検出。
+**アーキテクチャ**: `internal/agent/loop.go`のエージェントループは約4,500行に成長した。スキルフォルダ以外はすべてデータベースに保存される。デフォルトはSQLiteで、複数レプリカではPostgresとRedisを使う。Telegram、Slack、WhatsApp、WeChat、Feishuなど9つのチャットサービスにボットを接続できる。コードはDocker、E2B、BoxLiteのサンドボックスで実行できる。複数のツール呼び出しを伴うタスクからスキルを抽出し、プラグインはJSON-RPCサブプロセスとして動く。OpenAI互換APIを公開しており、バックエンドとしても使える。
 
-**主要なトレードオフ**: Goのシンプルさとゼロ依存デプロイの代わりに、小さなコミュニティとデフォルトで寛容なセキュリティ（オプトインDockerサンドボックス、カーネルレベル分離なし）。OpenClawプラグインブリッジが利用可能。
+**主要なトレードオフ**: マルチユーザーのホスティングが容易な代わりに、ライセンスの自由度は低い。FastClawは独自のCommunity Licenseを採用しており、Apache-2.0に、他組織向けのホスティングやブランド表示の削除には商用ライセンスを求める条件を加えたものである。セルフホスト環境では、サンドボックスを強制しない限りコマンドはホスト上で実行される。
 
-**選定の指針**: Node.js/Python不要でどこにでもデプロイできる単一バイナリエージェントで、組み込みチャネル、Webダッシュボード、並列ツール実行のためのGoの並行性モデルを求める場合。
+**選定の指針**: 1つのバイナリで自社のチームや製品のユーザーにエージェントを提供したく、ライセンス条件が用途に合う場合。
 
-`Go` · `MIT` · [fastclaw-ai/fastclaw](https://github.com/fastclaw-ai/fastclaw) · ![Stars](https://img.shields.io/github/stars/fastclaw-ai/fastclaw?style=flat-square)
+`Go` · `FastClaw Community License` · [fastclaw-ai/fastclaw](https://github.com/fastclaw-ai/fastclaw) · ![Stars](https://img.shields.io/github/stars/fastclaw-ai/fastclaw?style=flat-square)
 
 ---
 
@@ -720,14 +719,14 @@
 | アプローチ | フレームワーク | 仕組み |
 |---|---|---|
 | **WASM サンドボックス** | IronClaw, OpenFang | ツールがサンドボックス化されたWASM内で実行 — 資格情報はホスト/ゲスト境界で注入 |
-| **カーネルサンドボックス (Landlock+seccomp)** | NemoClaw (OpenClaw用), OpenShell (任意のエージェント) | NVIDIA OpenShellによるLandlock LSM + seccomp + ネットワーク名前空間。バイナリ単位のネットワークポリシー |
-| **コンテナ分離** | NanoClaw, Moltis, Agent Zero, nod, moltworker | セッションごとのDocker/Apple Container。NanoClawのOneCLI Agent Vaultはキーをコンテナ外に保持。Agent Zero、nod、moltworkerはセッションごとではなく、共有ワークスペース1つを分離 |
+| **カーネルサンドボックス (Landlock+seccomp)** | NemoClaw (OpenClaw、Hermesなど), OpenShell (任意のエージェント) | NVIDIA OpenShellによるLandlock LSM + seccomp + ネットワーク名前空間。バイナリ単位のネットワークポリシー |
+| **コンテナ分離** | NanoClaw, Moltis, Agent Zero, nod, moltworker | NanoClaw（Docker）とMoltis（Docker、Podman、Apple Container）はセッションごとのコンテナを使用。NanoClawの資格情報ゲートウェイはキーをコンテナ外に保持。Agent Zero、nod、moltworkerはセッションごとではなく、共有ワークスペース1つを分離 |
 | **多層防御（デフォルト有効）** | ZeptoClaw, NullClaw | ZeptoClaw: 6種のサンドボックスオプション＋9セキュリティレイヤー。NullClaw: 階層型自動検出（Landlock → Firejail → Bubblewrap → Docker） |
 | **カーネルレベル強制** | Autobot | bubblewrapによるマウント名前空間（アプリケーションレベルではなくOSレベル） |
-| **コマンド承認** | OpenClaw, Hermes, OpenCrabs, goose, LobsterAI | 許可リストとユーザー承認ゲート。HermesはSSRF保護＋OSVマルウェアスキャンも搭載。gooseはデフォルトで自動承認 |
+| **コマンド承認** | OpenClaw, Hermes, ZeroClaw, OpenCrabs, goose, LobsterAI | 許可リストとユーザー承認ゲート。ZeroClawは中リスクの操作で確認を求め、高リスクの操作はブロック。HermesはSSRF保護＋OSVマルウェアスキャンも搭載。gooseとOpenCrabsはデフォルトで自動承認 |
 | **プロセス分離** | TinyClaw | 各メッセージングチャネルがフォークされた子プロセスとして実行 |
 | **ハードウェア分離** | MimiClaw | 専用マイコン上のFreeRTOS — 共有OSなし |
-| **プラットフォームサンドボックス (Seatbelt / bubblewrap / Landlock)** | QwenPaw, OpenHuman, CowAgent, JiuwenSwarm | シェルコマンドをOSレベルで制限。CowAgentは明示的な有効化が必要で、JiuwenSwarmは確認した設定テンプレートでは無効 |
+| **プラットフォームサンドボックス (Seatbelt / bubblewrap / Landlock)** | MicroClaw, ZeroClaw, QwenPaw, OpenHuman, AstrBot, nanobot, PicoClaw, CowAgent, JiuwenSwarm | シェルコマンドをOSレベルで制限。MicroClawではデフォルトで有効。ZeroClawとAstrBotはホストが提供する方式を使い、なければ分離されないこともある。nanobot、PicoClaw、CowAgentは明示的な有効化が必要で、JiuwenSwarmは確認した設定テンプレートでは無効 |
 | **仮想マシン** | MagenticLite, Osaurus | コードを別のLinux VMで実行: QEMU（Quicksand）またはApple Containerization |
 | **サーバー側の認可** | Cloudflare OS, nod | すべての外部操作がモデルの外にあるポリシー層を通る。Cloudflare OSは結果をシミュレートして承認をキューに溜め、nodは操作をユーザー自身の言葉と照合する |
 
@@ -735,21 +734,21 @@
 
 | チャネル数 | フレームワーク |
 |---|---|
-| **40+** | OpenFang |
-| **22+** | OpenClaw |
-| **14-29** | AstrBot, MicroClaw, NullClaw, Hermes Agent, PicoClaw, ZeroClaw (ソース監査で29), QwenPaw (18), OpenHuman (14) |
-| **5-13** | nanobot, ZeptoClaw, Moltis, OpenCrabs, NanoClaw, ClawDroid, DroidClaw, FastClaw, CowAgent, Octop (12), DeerFlow (9), JiuwenSwarm (9), LobsterAI (8), Osaurus (7) |
-| **1-4** | SupaClaw, Autobot, TinyClaw, BabyClaw, MimiClaw (Telegram + WebSocket), nod (Telegram + WhatsApp), goose (Telegram) |
+| **40+** | OpenFang (アーカイブ済み) |
+| **25+** | OpenClaw, ZeroClaw (READMEによれば30以上) |
+| **14-29** | Hermes Agent (21), PicoClaw (19), NanoClaw (19), NullClaw (19), AstrBot (18), nanobot (18), QwenPaw (18), OpenHuman (14) |
+| **5-13** | Octop (12), ZeptoClaw (10), FastClaw (9), DeerFlow (9), JiuwenSwarm (9), LobsterAI (8), Moltis (8), Osaurus (7), ClawDroid (6), OpenCrabs (5), MicroClaw (5), CowAgent |
+| **1-4** | Autobot (4), SupaClaw (4), TinyClaw (3), MimiClaw (Telegram, Feishu, WebSocket), IronClaw (Telegram, Slack), nod (Telegram, WhatsApp), BabyClaw, TrinityClaw, goose (Telegram) |
 
 ### LLM プロバイダー戦略
 
 | 戦略 | フレームワーク | 方式 |
 |---|---|---|
-| **プロバイダー非依存 (20+)** | Hermes Agent | 20以上のプロバイダーへのネイティブSDK、ライブ`/model`スワップ、再起動不要 |
-| **ネイティブマルチプロバイダー** | ZeroClaw (17以上の実装), NullClaw (40-50サービス), PicoClaw (30+) | 設定駆動の直接プロバイダー統合 |
-| **ネイティブ＋互換混合** | ZeptoClaw (リポジトリにより9-16), OpenFang (26-27), AstrBot (10+) | コアプロバイダーはネイティブ、残りはOpenAI互換API経由 |
-| **フォールバック付きマルチプロバイダー** | OpenCrabs | 優先順位: Anthropic → OpenAI → GitHub → Gemini → OpenRouter → その他 |
-| **Claude主体＋互換** | NanoClaw | Claude Agent SDKが主体、Ollama、Together AI、Fireworks、Anthropic互換エンドポイントもサポート |
+| **プロバイダー非依存 (30+)** | Hermes Agent | 30以上のプロバイダープラグイン、ライブ`/model`スワップ、再起動不要 |
+| **ネイティブマルチプロバイダー** | ZeroClaw (約20), NullClaw (50+), PicoClaw (30+) | 設定駆動の直接プロバイダー統合 |
+| **ネイティブ＋互換混合** | ZeptoClaw (18), OpenFang (27), AstrBot (10+), MicroClaw | コアプロバイダーはネイティブ、残りはOpenAI互換API経由 |
+| **フォールバック付きマルチプロバイダー** | OpenCrabs | 設定で定義するフォールバックチェーン。設定済みのプロバイダーならどれでも含められる |
+| **Claude主体＋互換** | NanoClaw | デフォルトはClaude Agent SDK。Codex、Cursor、OpenCodeをランタイムとして選択でき、OllamaはAnthropic互換エンドポイント経由で利用可能 |
 | **LiteLLM 抽象化** | TrinityClaw, Agent Zero | Python LiteLLMによるマルチプロバイダールーティング |
 | **Vercel AI SDK** | SupaClaw | Vercel経由のTypeScriptマルチプロバイダー |
 | **組み込みのローカルモデル** | Osaurus (MLX), goose (プロセス内), QwenPaw (独自のQwenPaw-Flashモデル) | 推論はアプリ内またはそのすぐ隣で実行され、クラウドプロバイダーは任意 |
@@ -763,9 +762,9 @@
 | **自己書き換え** | OpenCrabs | エージェントが自身のソースを編集、リビルド、ホットリスタート |
 | **動的スキル生成** | TrinityClaw | エージェントが新しいツールを作成、ASTでバリデーション |
 | **パーソナリティ進化** | BabyClaw, HermitClaw | cronがアイデンティティを書き換え、階層的省察 |
-| **Dream/統合** | OpenClaw, nanobot | Grounded REMバックフィル、二段階Dreamメモリ |
+| **Dream/統合** | nanobot | 要約済みの会話を定期的に見直し、長期記憶を更新。OpenClawは同様の機能を2026年12月に削除 |
 | **ベクトル＋FTSハイブリッド** | NullClaw, Moltis, OpenCrabs | SQLite FTS5＋ベクトルエンベディング |
-| **根拠に基づくスキル更新** | CowAgent, JiuwenSwarm, nod | 実タスクの結果をもとにスキルや保存済みの手順を改訂。CowAgentは先にスナップショットを取るため元に戻せる |
+| **根拠に基づくスキル更新** | CowAgent, JiuwenSwarm, nod, PicoClaw (要有効化) | 実タスクの結果をもとにスキルや保存済みの手順を改訂。CowAgentは先にスナップショットを取るため元に戻せる |
 | **Markdownナレッジベース** | QwenPaw, CowAgent | 会話を、相互リンクされ人が編集できるMarkdownに整理 |
 | **静的スキル** | その他すべて | 人間が作成、エージェントが実行 |
 
@@ -774,17 +773,17 @@
 | ターゲット | フレームワーク |
 |---|---|
 | **ベアメタル ($5-10)** | MimiClaw (ESP32-S3 ~$5), PicoClaw ($10), NullClaw |
-| **$10ハードウェア** | PicoClaw (LicheeRV-Nano), ZeroClaw (ESP32) |
+| **$10ハードウェア** | PicoClaw (LicheeRV-Nano) |
 | **Androidデバイス** | ClawDroid, DroidClaw, PicoClaw (Termux) |
 | **$5 VPS** | Hermes (Modalハイバネーション), NullClaw, Autobot |
 | **Docker** | ほぼ全て (OpenClaw, NanoClaw, Moltis, ZeptoClaw...) |
 | **サーバーレス / クラウドワークスペース** | Hermes (Modalサーバーレス, Daytonaワークスペース), SupaClaw (Supabase Edge) |
-| **エンタープライズサンドボックス** | NemoClaw (OpenClawをNVIDIA OpenShellでラップ), OpenShell (任意のエージェントをラップ) |
-| **HPCクラスター** | Hermes (Singularity) |
-| **デスクトップネイティブ** | OpenClaw (macOS/iOS/Android), OpenFang (Tauri), OpenHuman (Tauri), goose, LobsterAI, nod, Osaurus (macOS専用) |
+| **エンタープライズサンドボックス** | NemoClaw (複数のエージェントをNVIDIA OpenShellにデプロイ), OpenShell (任意のエージェントをラップ) |
+| **HPCクラスター** | Hermes (Singularityプラグイン) |
+| **デスクトップネイティブ** | OpenClaw (macOS, Windows, Linux, iOS, Android), Hermes (デスクトップとモバイル), Moltis (デスクトップとモバイル), OpenCrabs, OpenHuman (Tauri), goose, LobsterAI, nod, Osaurus (macOS専用) |
 | **サーバーレス (Supabase)** | SupaClaw (Edge Functions + pg_cron, 管理用ダッシュボード) |
 | **Cloudflare Workers** | moltworker (SandboxコンテナでOpenClawを実行), Cloudflare OS |
-| **Kubernetes** | DeerFlow (サンドボックスPod), OpenShell (Helm), Octop (Helm) |
+| **Kubernetes** | DeerFlow (サンドボックスPod), OpenShell (Helm), NemoClaw, Octop (Helm), FastClaw (Helm) |
 | **スマートフォンから遠隔操作** | LobsterAI (iOS, Android, HarmonyOS), CowAgent (同じプラットフォーム、公開ベータ) |
 
 ---
@@ -793,48 +792,50 @@
 
 GitHubスター順（各エントリ上部のバッジはリアルタイム、以下のテーブルはリファレンス用スナップショット）。
 
-| # | プロジェクト | 言語 | カテゴリ | スター数 (2026年12月) |
-|---|---------|------|----------|-------------------|
-| 1 | [OpenClaw](https://github.com/openclaw/openclaw) | TypeScript | フルプラットフォーム | ~397K |
-| 2 | [Hermes Agent](https://github.com/NousResearch/hermes-agent) | Python | 自己改善型 | ~276K |
-| 3 | [DeerFlow](https://github.com/bytedance/deer-flow) | Python | スーパーエージェントハーネス | ~87K |
-| 4 | [goose](https://github.com/aaif-goose/goose) | Rust | デスクトップ / 組み込み可能 | ~58K |
-| 5 | [nanobot](https://github.com/HKUDS/nanobot) | Python | 軽量 | ~51K |
-| 6 | [AstrBot](https://github.com/AstrBotDevs/AstrBot) | Python | IMチャットボット | ~49K |
-| 7 | [CowAgent](https://github.com/zhayujie/CowAgent) | Python | 自己改善型 | ~48K |
-| 8 | [OpenHuman](https://github.com/tinyhumansai/openhuman) | Rust | 組み込み用ハーネス | ~43K |
-| 9 | [QwenPaw](https://github.com/agentscope-ai/QwenPaw) | Python | マルチチャネルアシスタント | ~39K |
-| 10 | [ZeroClaw](https://github.com/zeroclaw-labs/zeroclaw) | Rust | Rust ネイティブ | ~34K |
-| 11 | [NanoClaw](https://github.com/qwibitai/nanoclaw) | TypeScript | 軽量 | ~31K |
-| 12 | [PicoClaw](https://github.com/sipeed/picoclaw) | Go | 組み込み | ~30K |
-| 13 | [NemoClaw](https://github.com/NVIDIA/NemoClaw) | TypeScript | セキュリティハーネス | ~23K |
-| 14 | [OpenShell](https://github.com/ai-openshell/openshell) | Rust | エージェント用サンドボックス | ~23K |
-| 15 | [Agent Zero](https://github.com/agent0ai/agent-zero) | Python | Linuxコンピューター提供 | ~20K |
-| 16 | [OpenFang](https://github.com/RightNow-AI/openfang) (アーカイブ済み) | Rust | Agent OS | ~18K |
-| 17 | [Octop](https://github.com/TencentCloud/Octop) | Python | マルチユーザー | ~14K |
-| 18 | [IronClaw](https://github.com/nearai/ironclaw) | Rust | プライバシー最優先 | ~13K |
-| 19 | [Cloudflare OS](https://github.com/cloudflare/cloudflare-os) | TypeScript | ケイパビリティ型セキュリティ | ~12K |
-| 20 | [MagenticLite (Magentic-UI)](https://github.com/microsoft/magentic-ui) | Python | 小型モデル | ~10K |
-| 21 | [moltworker](https://github.com/cloudflare/moltworker) | TypeScript | OpenClawホスティング | ~9.9K |
-| 22 | [Osaurus](https://github.com/osaurus-ai/osaurus) | Swift | macOSネイティブ | ~8.3K |
-| 23 | [NullClaw](https://github.com/nullclaw/nullclaw) | Zig | 組み込み | ~8.3K |
-| 24 | [nod](https://github.com/n8n-io/nod) | TypeScript | 用事代行 | ~8.0K |
-| 25 | [LobsterAI](https://github.com/netease-youdao/LobsterAI) | TypeScript | デスクトップ + モバイル | ~6.9K |
-| 26 | [JiuwenSwarm](https://github.com/openJiuwen-ai/jiuwenswarm) | Python | 分散スウォーム | ~6.5K |
-| 27 | [MimiClaw](https://github.com/memovai/mimiclaw) | C | ベアメタル | ~5.9K |
-| 28 | [TinyAGI](https://github.com/TinyAGI/tinyagi) | TypeScript | マルチエージェント | ~3.6K |
-| 29 | [Moltis](https://github.com/moltis-org/moltis) | Rust | 監査重視 | ~3.0K |
-| 30 | [DroidClaw](https://github.com/unitedbyai/droidclaw) | TypeScript | モバイル | ~1.6K |
-| 31 | [FastClaw](https://github.com/fastclaw-ai/fastclaw) | Go | ゼロ依存 | ~1.4K |
-| 32 | [OpenCrabs](https://github.com/opencrabs/opencrabs) | Rust | 自己書き換え型 | ~1.1K |
-| 33 | [MicroClaw](https://github.com/microclaw/microclaw) | Rust | マルチチャネル | ~761 |
-| 34 | [ZeptoClaw](https://github.com/qhkm/zeptoclaw) | Rust | セキュリティ最優先 | ~657 |
-| 35 | [HermitClaw](https://github.com/brendanhogan/hermitclaw) | Python | 自律型生命体 | ~328 |
-| 36 | [SupaClaw](https://github.com/vincenzodomina/supaclaw) | TypeScript | サーバーレス | ~62 |
-| 37 | [Autobot](https://github.com/crystal-autobot/autobot) | Crystal | 高効率 | ~47 |
-| 38 | [ClawDroid](https://github.com/KarakuriAgent/clawdroid) | Go/Kotlin | Android | ~33 |
-| 39 | [BabyClaw](https://github.com/yogesharc/babyclaw) | JavaScript | ミニマル | ~16 |
-| 40 | [TrinityClaw](https://github.com/TrinityClaw/trinity-claw) | Python | 動的スキル | ~12 |
+| # | プロジェクト | 言語 | カテゴリ | 最新リリース | スター数 (2026年12月) |
+|---|---------|------|----------|----------------|-------------------|
+| 1 | [OpenClaw](https://github.com/openclaw/openclaw) | TypeScript | フルプラットフォーム | v2026.12.20 (2026-12) | ~397K |
+| 2 | [Hermes Agent](https://github.com/NousResearch/hermes-agent) | Python | 自己改善型 | v1.1.0 (2026-12) | ~276K |
+| 3 | [DeerFlow](https://github.com/bytedance/deer-flow) | Python | スーパーエージェントハーネス | v2.2.0 (2026-11) | ~87K |
+| 4 | [goose](https://github.com/aaif-goose/goose) | Rust | デスクトップ / 組み込み可能 | v1.64.0 (2026-12) | ~58K |
+| 5 | [nanobot](https://github.com/HKUDS/nanobot) | Python | 軽量 | v0.5.1 (2026-12) | ~51K |
+| 6 | [AstrBot](https://github.com/AstrBotDevs/AstrBot) | Python | IMチャットボット | v4.30.5 (2026-12) | ~49K |
+| 7 | [CowAgent](https://github.com/zhayujie/CowAgent) | Python | 自己改善型 | 2.3.1 (2026-12) | ~48K |
+| 8 | [OpenHuman](https://github.com/tinyhumansai/openhuman) | Rust | 組み込み用ハーネス | v0.64.15 (2026-10) | ~43K |
+| 9 | [QwenPaw](https://github.com/agentscope-ai/QwenPaw) | Python | マルチチャネルアシスタント | v2.3.1 (2026-12) | ~39K |
+| 10 | [ZeroClaw](https://github.com/zeroclaw-labs/zeroclaw) | Rust | Rust ネイティブ | v0.9.1 (2026-12) | ~34K |
+| 11 | [NanoClaw](https://github.com/nanocoai/nanoclaw) | TypeScript | 軽量 | v2026.11.0 (2026-11) | ~31K |
+| 12 | [PicoClaw](https://github.com/sipeed/picoclaw) | Go | 組み込み | v0.3.1 (2026-07) | ~30K |
+| 13 | [NemoClaw](https://github.com/NVIDIA/NemoClaw) | Rust | セキュリティハーネス | v0.1.2 (2026-12) | ~23K |
+| 14 | [OpenShell](https://github.com/ai-openshell/openshell) | Rust | エージェント用サンドボックス | v0.1.14 (2026-12) | ~23K |
+| 15 | [Agent Zero](https://github.com/agent0ai/agent-zero) | Python | Linuxコンピューター提供 | v2.16 (2026-11) | ~20K |
+| 16 | [OpenFang](https://github.com/RightNow-AI/openfang) (アーカイブ済み) | Rust | Agent OS | v0.6.9 (2026-05) | ~18K |
+| 17 | [Octop](https://github.com/TencentCloud/Octop) | Python | マルチユーザー | v1.0.3b14 (2026-12) | ~14K |
+| 18 | [IronClaw](https://github.com/nearai/ironclaw) | Rust | プライバシー最優先 | v1.4.1 (2026-09) | ~13K |
+| 19 | [Cloudflare OS](https://github.com/cloudflare/cloudflare-os) | TypeScript | ケイパビリティ型セキュリティ | — (2026-12) | ~12K |
+| 20 | [MagenticLite (Magentic-UI)](https://github.com/microsoft/magentic-ui) | Python | 小型モデル | v0.2.1 (2026-05) | ~10K |
+| 21 | [moltworker](https://github.com/cloudflare/moltworker) | TypeScript | OpenClawホスティング | — (2026-03) | ~9.9K |
+| 22 | [Osaurus](https://github.com/osaurus-ai/osaurus) | Swift | macOSネイティブ | 1.0.25 (2026-12) | ~8.3K |
+| 23 | [NullClaw](https://github.com/nullclaw/nullclaw) | Zig | 組み込み | v2026.5.29 (2026-05) | ~8.3K |
+| 24 | [nod](https://github.com/n8n-io/nod) | TypeScript | 用事代行 | v0.11.3 (2026-12) | ~8.0K |
+| 25 | [LobsterAI](https://github.com/netease-youdao/LobsterAI) | TypeScript | デスクトップ + モバイル | 2026.12.22 (2026-12) | ~6.9K |
+| 26 | [JiuwenSwarm](https://github.com/openJiuwen-ai/jiuwenswarm) | Python | 分散スウォーム | v0.2.10 (2026-12) | ~6.5K |
+| 27 | [MimiClaw](https://github.com/memovai/mimiclaw) | C | ベアメタル | v0.1.1 (2026-03) | ~5.9K |
+| 28 | [TinyAGI](https://github.com/TinyAGI/tinyagi) | TypeScript | マルチエージェント | v0.0.20 (2026-03) | ~3.6K |
+| 29 | [Moltis](https://github.com/moltis-org/moltis) | Rust | 監査重視 | 20261023.01 (2026-10) | ~3.0K |
+| 30 | [DroidClaw](https://github.com/unitedbyai/droidclaw) | TypeScript | モバイル | v0.5.3 (2026-02) | ~1.6K |
+| 31 | [FastClaw](https://github.com/fastclaw-ai/fastclaw) | Go | ゼロ依存 | v1.7.8 (2026-12) | ~1.4K |
+| 32 | [OpenCrabs](https://github.com/opencrabs/opencrabs) | Rust | 自己書き換え型 | v0.6.2 (2026-12) | ~1.1K |
+| 33 | [MicroClaw](https://github.com/microclaw/microclaw) | Rust | 耐久型サーバー + SDK | v1.8.7 (2026-12) | ~761 |
+| 34 | [ZeptoClaw](https://github.com/qhkm/zeptoclaw) | Rust | セキュリティ最優先 | v0.9.2 (2026-04) | ~657 |
+| 35 | [HermitClaw](https://github.com/brendanhogan/hermitclaw) | Python | 自律型生命体 | — (2026-02) | ~328 |
+| 36 | [SupaClaw](https://github.com/vincenzodomina/supaclaw) | TypeScript | サーバーレス | — (2026-03) | ~62 |
+| 37 | [Autobot](https://github.com/crystal-autobot/autobot) | Crystal | 高効率 | v0.9.1 (2026-10) | ~47 |
+| 38 | [ClawDroid](https://github.com/KarakuriAgent/clawdroid) | Go/Kotlin | Android | 0.4.1 (2026-03) | ~33 |
+| 39 | [BabyClaw](https://github.com/yogesharc/babyclaw) | JavaScript | ミニマル | — (2026-02) | ~16 |
+| 40 | [TrinityClaw](https://github.com/TrinityClaw/trinity-claw) | Python | 動的スキル | — (2026-11) | ~12 |
+
+「—」は公開リリースがないことを示し、その場合の年月は最終コミットの時点である。
 
 ---
 
@@ -844,22 +845,22 @@ GitHubスター順（各エントリ上部のバッジはリアルタイム、�
 → **OpenClaw** — ネイティブアプリ、最大のコミュニティとプラグインエコシステム
 
 ### 「自ら学習し成長するエージェントが欲しい」
-→ **Hermes Agent** — 閉じた学習ループ、20以上のプロバイダー、サーバーレスデプロイ
+→ **Hermes Agent** — 閉じた学習ループ、30以上のプロバイダー、サーバーレスデプロイ
 
 ### 「セキュリティを最大限に重視したい」
 → **IronClaw**（WASMサンドボックス）または **ZeptoClaw**（9層のデフォルトセキュリティ）
 
 ### 「できるだけ小さなバイナリが欲しい」
-→ **NullClaw**（678KB Zig）または **Autobot**（2MB Crystal）
+→ **NullClaw**（4-6MB、Zig）または **Autobot**（macOSで3MB、Linuxで9-10MB、Crystal）
 
 ### 「安価なハードウェア ($5-10) で動かしたい」
 → **MimiClaw**（ESP32-S3、約$5）または **PicoClaw**（$10 Goバイナリ）
 
 ### 「すべてのコードを理解したい」
-→ **nanobot**（小さなPythonコア）または **NanoClaw**（小さなTypeScriptコア）
+→ **BabyClaw**（628行の単一ファイル）または **NanoClaw**（ホストプロセス1つ、約4万行）
 
 ### 「24時間365日自律稼働するエージェントが欲しい」
-→ **OpenFang**（7つのバンドルHands）または **HermitClaw**（自律型生命体）
+→ **MicroClaw**（再起動をまたいで続く定期作業）または **HermitClaw**（自律型生命体）
 
 ### 「インフラ管理ゼロがいい」
 → **SupaClaw**（Supabaseネイティブ）または **BabyClaw**（単一ファイル）
@@ -868,7 +869,7 @@ GitHubスター順（各エントリ上部のバッジはリアルタイム、�
 → **ClawDroid**（ネイティブAPK）または **DroidClaw**（ADB自動化）
 
 ### 「中国系プラットフォームのサポートが必要」
-→ **AstrBot**（QQ、WeChat、DingTalk、Feishu）または **MicroClaw**（中国系を含む14以上）、**QwenPaw**（チャネルプラグイン18個、Apache-2.0）
+→ **AstrBot**（QQ、WeChat、WeCom、DingTalk、Feishu）、**QwenPaw**（チャネルプラグイン18個、Apache-2.0）、または **nanobot**（18チャネル、MIT）
 
 ### 「大手企業や財団が支えるプロジェクトがいい」
 → **goose**（Linux Foundation）、**OpenShell**（CNCF）、**DeerFlow**（ByteDance）、**QwenPaw**（Alibaba）
@@ -877,7 +878,7 @@ GitHubスター順（各エントリ上部のバッジはリアルタイム、�
 → **goose**（クロスプラットフォーム）、**LobsterAI**（Office作業とスマートフォン操作）、**Osaurus**（Mac、オフライン）
 
 ### 「すでにエージェントがあり、安全に動かす場所が必要」
-→ **OpenShell**（サンドボックスと外向き通信ポリシー）または **moltworker**（Cloudflare上のOpenClaw、実験的）
+→ **OpenShell**（サンドボックスと外向き通信ポリシー）、**NemoClaw**（同じサンドボックスをYAMLでデプロイ）、または **moltworker**（Cloudflare上のOpenClaw、実験的）
 
 ### 「複数人で共有したい」
 → **Octop**（家庭や小規模チーム）または **Cloudflare OS**（会社全体）
