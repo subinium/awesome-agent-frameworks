@@ -46,9 +46,9 @@
 
 **主观评价与修饰语**："最具可审计性"或"为最大安全性而设计"等表述反映的是设计意图和在此生态中的相对定位，并非绝对基准。我们没有进行正式的安全审计或性能对比测试。
 
-**许可证警告**：两个项目（HermitClaw、DroidClaw）在我们审计时没有 LICENSE 文件。缺少许可证文件意味着无论口头声明如何，代码在法律上都是"保留所有权利"。使用前请自行检查仓库。
+**许可证警告**：两个项目（HermitClaw、DroidClaw）在我们审计时没有 LICENSE 文件。缺少许可证文件意味着无论口头声明如何，代码在法律上都是"保留所有权利"。使用前请自行检查仓库。FastClaw 使用自己的 Community License，限制为他人提供托管服务，因此属于源码可用（source-available），而非开源。
 
-**时效性**：Star 数量和版本号均为快照数据。每个条目上方的 shields.io 徽章是实时的。"按热度排名"表格为某一时间点的参考。2026 年 12 月新增的条目，均以 2026 年 12 月 24 日各仓库的默认分支为准进行核对。
+**时效性**：Star 数量和版本号均为快照数据。每个条目上方的 shields.io 徽章是实时的。"按热度排名"表格为某一时间点的参考。全部 40 个条目均以 2026 年 12 月 24 日各仓库的默认分支和最新版本为准进行核对。架构图中的二进制体积取自这些发布文件。
 
 **无隶属关系**：本指南不受任何所列项目的背书或隶属。如果你是维护者且认为某处描述不准确，请提交 issue。
 
@@ -95,28 +95,27 @@
   │                  │                                │
   │  Embedded/Edge   │          Server/Cloud          │
   │                  │                                │
-  │  NullClaw  678KB │  nanobot ··· NanoClaw          │
-  │  MimiClaw  ~2MB  │  BabyClaw · TinyClaw           │
-  │  Autobot   2MB   │  Hermes ··· AstrBot            │
-  │  PicoClaw  ~8MB  │  TrinityClaw · SupaClaw        │
-  │  ZeptoClaw ~6MB  │  HermitClaw                    │
+  │  MimiClaw  ~1MB  │  nanobot ··· NanoClaw          │
+  │  NullClaw  4-6MB │  BabyClaw · TinyClaw           │
+  │  Autobot  3-10MB │  Hermes ··· AstrBot            │
+  │  ZeptoClaw 7-11MB│  TrinityClaw · SupaClaw        │
+  │  PicoClaw  ~35MB │  HermitClaw                    │
   │                  │                                │
-  │  ZeroClaw  ~9MB  │  MicroClaw · OpenCrabs         │
-  │  FastClaw (Go)   │  NemoClaw (OpenClaw wrapper)   │
-  │                  │  Moltis ···· IronClaw           │
-  │                  │  OpenFang ·· OpenClaw           │
+  │  ZeroClaw 46-82MB│  MicroClaw · OpenCrabs         │
+  │  FastClaw  (Go)  │  Moltis ··· IronClaw           │
+  │                  │  OpenFang ·· OpenClaw          │
   │                  │  DeerFlow · JiuwenSwarm        │
   │                  │  QwenPaw · Octop · CowAgent    │
   │                  │  Agent Zero · Cloudflare OS    │
   │                  │                                │
-  │  ◄── Rust/Zig/C/Go ──►  │  ◄── TS/Python ──►     │
-  │  compile to binary       │  need runtime          │
+  │  ◄─ compiled ─►  │  ◄─ larger Rust, TS, Python ─► │
+  │  single binary   │  often needs a runtime         │
   ├──────────────────┼────────────────────────────────┤
   │  Desktop app     │  goose · OpenHuman · Osaurus   │
   │                  │  LobsterAI · MagenticLite · nod│
   ├──────────────────┼────────────────────────────────┤
   │  Hosts other     │  OpenShell · moltworker        │
-  │  agents          │  (NemoClaw builds on OpenShell)│
+  │  agents          │  NemoClaw (uses OpenShell)     │
   └──────────────────┴────────────────────────────────┘
                      │
   Learning    Static │ ──────────────────► Self-improving
@@ -128,7 +127,7 @@
                      │  BabyClaw (personality cron)
 ```
 
-**阅读方式**：左侧 = 编译型单二进制 Agent，按体积排序。右侧 = 依赖运行时的 Agent。底部轴线标注了具有学习 / 自我进化能力的 Agent。下方区域列出了桌面应用，以及用来承载其他 Agent 的底层。
+**阅读方式**：左侧是按体积排序的小型编译型 Agent。右侧是服务器级 Agent，既包括依赖运行时的，也包括体积较大的 Rust Agent。体积取自各项目最新发布版本解压后的二进制，区间表示不同平台的差异。底部坐标标出能够学习或自我改进的 Agent。下方区域列出桌面应用，以及用来托管其他 Agent 的层。
 
 ---
 
@@ -138,13 +137,13 @@
 
 #### OpenClaw
 
-> **概念**：开山之作。采用 Hub-and-Spoke 网关架构，将 22+ 渠道的消息通过带有重试/回退逻辑的执行管线进行路由。
+> **概念**：开山之作。一个 Gateway 进程把助手连接到 25+ 消息渠道，以及桌面和移动端的原生应用。
 
-**架构**：大型 TypeScript Monorepo（我们的源码审计测量约 200K 行 .ts/.js 文件；社区引用约 500K 但未经证实）。消息通过 18789 端口的 Gateway WebSocket 进入。执行管线处理队列策略、重试/回退和技能解析（优先级系统：workspace → 内置 → 插件）。状态管理和记忆索引由内部处理。
+**架构**：规模极大的 TypeScript Monorepo：仅 `src/` 和 `extensions/` 中的非测试 TypeScript，我们就数出约 410 万行。Gateway 监听 18789 端口，负责管理会话、工具、事件和渠道。渠道、模型供应商，甚至 Agent harness（Claude、Codex、本地模型）都是插件。技能重名时，工作区中的版本优先于个人、托管和内置版本。记忆以普通 Markdown 保存在工作区。负责整合记忆的“Dreaming”任务已于 2026 年 12 月移除。
 
-**核心取舍**：以复杂度为代价换取最全面的功能覆盖。代码库庞大到无法由单人完整审查。`openclaw doctor --fix` 命令的存在就是因为系统有很多故障模式。
+**核心取舍**：以复杂度为代价换取最全面的功能。没有人能独自审查整个代码库。沙箱默认关闭，在启用某个后端（Docker、Podman、SSH 或 OpenShell）之前，主会话的工具直接在宿主机上运行。
 
-**适用场景**：你需要一个生产就绪的助手，具备原生 iOS/Android 应用、语音唤醒、实时画布、浏览器端引导流程，以及生态中最大的社区。
+**适用场景**：你想要功能最广的助手，具备 macOS、iOS、Android、Windows 和 Linux 原生应用，以及最大的社区。项目由独立的非营利组织 OpenClaw Foundation 负责开发。
 
 `TypeScript` · `MIT` · [openclaw/openclaw](https://github.com/openclaw/openclaw) · ![Stars](https://img.shields.io/github/stars/openclaw/openclaw?style=flat-square)
 
@@ -152,15 +151,15 @@
 
 #### NemoClaw
 
-> **概念**：不是 Agent — 而是一个安全外壳。将 OpenClaw 运行在 NVIDIA OpenShell 中，提供内核级沙箱和托管的 NVIDIA 推理服务。
+> **概念**：它不是 Agent，而是部署工具。用一个 YAML 文件描述 Agent，NemoClaw 会让每个 Agent 运行在 NVIDIA OpenShell 沙箱中。
 
-**架构**：NemoClaw 是一个 OpenClaw 插件 + CLI 编排器，不是独立的 Agent。它通过 NVIDIA OpenShell 创建 Landlock + seccomp + 网络命名空间沙箱，将推理路由到 NVIDIA Nemotron 模型（120B/253B/49B/30B），并强制执行逐二进制的网络策略（例如，Claude Code 只能向 `api.anthropic.com/v1/messages` 发送 POST 请求）。SSRF 防护验证完整的 IPv4/IPv6 CIDR 范围。沙箱镜像通过 SHA256 摘要固定。没有 Agent 循环 — 那部分在 OpenClaw 中。
+**架构**：v0.1 用 Rust 重写；此前仅支持 OpenClaw 的 TypeScript 版本保留在 `v0` 分支。`nemoclaw plan` 预览变更，`nemoclaw apply` 执行变更，底层使用 OpenTofu provider。文档以 OpenClaw 和 Hermes 作为入门选择，也支持 LangChain Deep Agents、Claude、Codex、OpenCode、Pi 等 harness。OpenShell 负责执行 Landlock 和进程限制，以及按目标地址和二进制划分的网络规则。模型可来自托管端点，也可来自由 NemoClaw 管理的 vLLM、Ollama 或 llama.cpp 服务。
 
-**核心取舍**：以需要 OpenClaw + NVIDIA OpenShell 作为前置条件为代价换取企业级内核隔离。不是独立运行的。
+**核心取舍**：以更多组件为代价换取可重复、可审查的部署：你需要依赖 OpenShell，以及容器运行时或 Kubernetes。隔离预设以 `best_effort` 模式使用 Landlock，因此在无法强制执行的主机上仍会启动。
 
-**适用场景**：你在受监管或安全敏感的环境中运行 OpenClaw，需要 Landlock/seccomp 隔离、细粒度网络出口控制和托管 NVIDIA 推理。Alpha 状态 — 根据其自身文档尚未达到生产就绪。
+**适用场景**：你在运行 OpenClaw、Hermes，或同时运行多个 Agent，并希望把沙箱、出口规则和模型路由纳入版本控制。项目仍处于 alpha 阶段：不同版本之间 schema 可能变化，且不提供状态迁移。
 
-`TypeScript` · `Apache-2.0` · [NVIDIA/NemoClaw](https://github.com/NVIDIA/NemoClaw) · ![Stars](https://img.shields.io/github/stars/NVIDIA/NemoClaw?style=flat-square)
+`Rust` · `Apache-2.0` · [NVIDIA/NemoClaw](https://github.com/NVIDIA/NemoClaw) · ![Stars](https://img.shields.io/github/stars/NVIDIA/NemoClaw?style=flat-square)
 
 ---
 
@@ -210,27 +209,27 @@
 
 #### NanoClaw
 
-> **概念**：容器沙箱化的助手，核心精简。无配置文件 — 直接 fork 源码并通过 Claude Code 修改。
+> **概念**：每个 Agent 会话都运行在自己的容器中。几乎没有配置项：你 fork 源码，再让编程 Agent 替你修改。
 
-**架构**：`src/` 中约 20 个核心 TypeScript 源文件（含测试和技能共 70+ 文件）。每个聊天会话运行在独立的 Docker 容器中（macOS 上使用 Apple Container 实现近乎即时启动）。通过 OneCLI Agent Vault 处理凭证，API 密钥不进入容器。状态基于文件系统 IPC（`data/ipc/{group}/` 中的 JSON 文件）。主要通过 Agent SDK 使用 Claude，同时支持通过 Ollama 及 API 代理使用本地模型。
+**架构**：只有一个 Node.js 宿主进程，`src/` 中不含测试约有 245 个 TypeScript 文件（约 4 万行）。宿主与容器之间只通过每个会话的一对 SQLite 文件通信，每个文件只有一个写入方。渠道和其他运行时不在核心中，由 `/add-slack`、`/add-codex` 等技能复制到你的 fork。默认运行时是 Claude Agent SDK，也可选择 Codex、Cursor 和 OpenCode；Ollama 可通过其 Anthropic 兼容端点使用。凭证网关（默认为 OneCLI Agent Vault）在容器外注入 API 密钥。
 
-**核心取舍**：以可升级性为代价换取简洁和安全。每个 fork 有意地走向分化 — "定制化，而非膨胀化。"
+**核心取舍**：以升级难度为代价换取强隔离和为你量身定制的代码库：每个 fork 都会有意分化。核心也早已超出早期“约 20 个文件”的规模。阻断其他所有出站流量的功能需手动开启。
 
-**适用场景**：你想要一个小巧、可审计的代码库，具备强大的容器隔离能力，且你更习惯直接修改源码而非编写配置文件。
+**适用场景**：你希望默认就有容器隔离，并且更愿意在编程 Agent 的帮助下改代码，而不是写配置文件。
 
-`TypeScript` · `MIT` · [qwibitai/nanoclaw](https://github.com/qwibitai/nanoclaw) · ![Stars](https://img.shields.io/github/stars/qwibitai/nanoclaw?style=flat-square)
+`TypeScript` · `MIT` · [nanocoai/nanoclaw](https://github.com/nanocoai/nanoclaw) · ![Stars](https://img.shields.io/github/stars/nanocoai/nanoclaw?style=flat-square)
 
 ---
 
 #### nanobot
 
-> **概念**：用约 4,000 行 Python 实现 OpenClaw 99% 的功能。有学术背景（港大数据智能实验室）。
+> **概念**：来自香港大学数据智能实验室的自托管 Python Agent 工作台。最初是约 4,000 行的 Agent，如今已是具备 Web、终端和聊天界面的完整产品。
 
-**架构**：`nanobot/` 是一个包含 18+ 子目录的 Python 包（agent、channels、providers、skills、security 等，共 97+ Python 文件）。项目声称"约 4K 行核心代码"，但这仅计算 Agent 循环子集（通过 `core_agent_lines.sh` 验证，该脚本明确排除了 commands、providers、security 和 templates）。支持端到端流式传输和 Anthropic prompt caching。"Dream"两阶段记忆将实时对话与整合后的长期知识分离。
+**架构**：一个 Python 网关同时服务 WebUI、终端 UI 和 18 个渠道包。`nanobot/` 包不含测试约有 520 个 Python 文件（约 14.1 万行），原来统计“4K 核心行数”的脚本已不复存在。“Dream”是一个定期任务，回顾已总结的对话并更新长期记忆。exec 工具在 Linux 上可用 bubblewrap、在 macOS 上可用 Seatbelt 进行沙箱隔离。
 
-**核心取舍**：Agent 循环核心精简，但外围代码库较大。所谓"4K 行代码"指的是可审计的核心部分，而非整个项目。
+**核心取舍**：以失去当初使其成名的小巧易读核心为代价，换来精致的界面和广泛的渠道支持。exec 沙箱需手动开启。
 
-**适用场景**：你想要一个 Python 原生的 Agent，小到可以在一个下午读完，具备强大的多渠道支持（12+ 渠道，包括中文平台）和学术严谨性。
+**适用场景**：你想要一个 Python Agent，既有好用的浏览器界面，又同时支持海外和国内渠道（钉钉、飞书、QQ、微信、企业微信），且不再需要通读全部代码。
 
 `Python` · `MIT` · [HKUDS/nanobot](https://github.com/HKUDS/nanobot) · ![Stars](https://img.shields.io/github/stars/HKUDS/nanobot?style=flat-square)
 
@@ -254,13 +253,13 @@
 
 #### ZeroClaw
 
-> **概念**：七个 Rust trait 定义整个系统。通过配置文件切换任意组件。从 ESP32 固件到云端均可部署。
+> **概念**：单个 Rust 二进制，供应商、渠道、工具、记忆和硬件全部以 trait 定义。编译哪些功能由 Cargo feature 决定，使用哪些由 TOML 决定。
 
-**架构**：核心系统以 Rust trait 定义（providers、channels、tools、memory、tunnels、peripherals）。全部使用编译期多态 — 零运行时开销。配置驱动的组件切换意味着你通过 TOML 而非代码修改来选择使用哪些实现。密钥静态加密。CI 中包含 129+ 安全测试。
+**架构**：约 30 个 crate 围绕一个小内核，共用 trait 集中在 `zeroclaw-api`。README 列出 30+ 渠道和约 20 个模型供应商，支持回退和路由。SOP 引擎按事件触发带审批关卡的流程。ESP32、STM32、Arduino 等开发板是外设：板上只运行小型固件，由宿主机通过串口控制，Agent 本身运行在宿主机上。默认自主级别为 `supervised`：中风险操作需要审批，高风险操作会被阻止。
 
-**核心取舍**：以贡献者门槛为代价换取 Rust 的编译期保证和零开销。扩展它需要懂 Rust。
+**核心取舍**：以体积为代价换取广泛的功能和安全的默认设置。v0.9.1 二进制在 Apple Silicon 上为 46MB，在 x86-64 Linux 上为 82MB，与早期的 8.8MB 相去甚远。如果没有可用的操作系统沙箱，`auto` 模式会退回到无沙箱运行。
 
-**适用场景**：你需要最广泛的部署范围（从 ESP32 到云端），最小的资源占用（<5MB 内存、<10ms 启动、8.8MB 二进制），且不介意使用 Rust。
+**适用场景**：你想要一个集多渠道、硬件控制和审批规则于一身的 Rust 服务，并且在体积重要时可以自行裁剪编译。
 
 `Rust` · `MIT/Apache-2.0` · [zeroclaw-labs/zeroclaw](https://github.com/zeroclaw-labs/zeroclaw) · ![Stars](https://img.shields.io/github/stars/zeroclaw-labs/zeroclaw?style=flat-square)
 
@@ -268,13 +267,13 @@
 
 #### IronClaw
 
-> **概念**：隐私优先。凭证永远不会进入guest WASM 内存。每个请求和响应都会被扫描是否泄露。
+> **概念**：隐私优先。不受信任的工具在 WebAssembly 中运行，永远看不到凭证。请求和响应都会经过泄漏扫描。
 
-**架构**：WASM 沙箱管线：WASM → 白名单 → 泄露扫描 → 凭证注入 → 执行 → 泄露扫描 → WASM。专用安全层负责提示词注入防御。Trait 系统在 ZeroClaw 模型基础上扩展了额外能力（数据库、嵌入、网络策略）。WASM capabilities 控制资源访问。
+**架构**：受 OpenClaw 启发的 Rust 重新实现。原引擎已被删除，由“Reborn”取代：它由十个 crate 家族组成，所有副作用都必须经过掌管权限与恢复的内核边界。WASM 工具调用依次经过白名单、泄漏扫描、凭证注入、执行和第二次泄漏扫描。密钥使用 AES-256-GCM 加密。较长的任务可以在带有独立令牌的 Docker worker 中运行。
 
-**核心取舍**：以 WASM 沙箱化和双重泄露扫描带来的性能开销为代价换取最大安全性。
+**核心取舍**：以额外开销和较窄的接入范围为代价换取严格隔离：打包提供的聊天渠道只有 Telegram 和 Slack，此外还有 Web UI、终端和 webhook。
 
-**适用场景**：你处理敏感数据，需要 WASM 级别的隔离和凭证边界强制。由 NEAR AI 支持。
+**适用场景**：你要处理敏感数据，并希望从设计上让工具接触不到凭证。由 NEAR AI 支持。
 
 `Rust` · `MIT/Apache-2.0` · [nearai/ironclaw](https://github.com/nearai/ironclaw) · ![Stars](https://img.shields.io/github/stars/nearai/ironclaw?style=flat-square)
 
@@ -282,13 +281,13 @@
 
 #### OpenFang
 
-> **概念**：一个"Agent OS"，内置 7 个 24/7 自主运行的"Hands"，无需人类提示即可工作。
+> **概念**：**上游已归档。** 一个“Agent OS”，内置的“Hands”是无需提示、按计划运行的自主 Agent。
 
-**架构**：14 个 Rust crate：kernel、runtime、api、channels、memory、types、skills、hands、extensions、wire、cli、desktop、migrate、xtask。7 个内置 Hands（Clip、Lead、Collector、Predictor、Researcher、Twitter、Browser）是始终在线的自主 Agent — 不等待用户消息。自定义 OFP P2P 协议，使用 HMAC-SHA256 双向认证。WASM 双重计量沙箱，带有 Merkle 哈希链审计和污染追踪。
+**架构**：由 14 个 Rust crate 组成。源码中内置了 9 个 Hands（README 仍写 7 个）：Clip、Lead、Collector、Predictor、Researcher、Twitter、Browser、Trading 和 Infisical Sync。项目文档还介绍了带双向认证的 P2P 协议、有计量限制的 WASM 沙箱、哈希链审计日志和污点追踪。
 
-**核心取舍**：在 Rust 生态中具有较大的范围（项目声称 137K 行代码、40 个渠道适配器、26-27 个供应商 — 上游来源有差异），复杂度接近 OpenClaw。
+**核心取舍**：范围很大（项目声称 137K 行代码、40 个渠道适配器、27 个供应商），但已无人维护。最后一个版本是 2026 年 5 月的 v0.6.9，仓库处于只读状态，安全修复也已停止。
 
-**适用场景**：你需要主动工作（而非仅被动响应）的自主 Agent，对安全性要求严格（16 个独立安全系统），并且想要 Tauri 桌面应用。
+**适用场景**：你想研究按计划主动运行的设计，或打算自己维护一个 fork。不建议用于新部署。
 
 `Rust` · `MIT/Apache-2.0` · [RightNow-AI/openfang](https://github.com/RightNow-AI/openfang) · ![Stars](https://img.shields.io/github/stars/RightNow-AI/openfang?style=flat-square)
 
@@ -296,13 +295,13 @@
 
 #### Moltis
 
-> **概念**：约 46 个模块化 crate（据项目 README）。为可审计性而设计 — Agent 循环仅约 5,000 行代码。
+> **概念**：以单个 Rust 二进制运行的常驻个人 Agent 服务器，拆分为众多 crate，便于逐一审计。
 
-**架构**：网关模式：用户 → Moltis → 通过 Axum HTTP/WS 连接 LLM 供应商。混合记忆将 SQLite FTS 与向量嵌入结合，实现跨会话召回。XChaCha20-Poly1305 加密配合 Argon2id 密钥派生。语音支持（多个 TTS 和 STT 供应商）。可从检查点创建会话分支。通过 Sigstore 无密钥签名进行签名发布。注意：项目在 workspace 级别设置了 `#[deny(unsafe_code)]`，但在特定 crate 中使用了 `#[allow(unsafe_code)]` 以支持 FFI/WASM 互操作 — 这是常见的 Rust 模式，但如果"零 unsafe"是你的决定性因素则值得注意。
+**架构**：仓库目前有 76 个 crate（README 写的是 59 个）。据 README，Agent 运行器和模型接口约 7,500 行。命令在 Docker、Podman 或 Apple Container 沙箱中运行，并按会话隔离。记忆结合 SQLite 全文检索与向量，保险库使用 XChaCha20-Poly1305 和 Argon2id。它包含语音功能（8 个 TTS、7 个 STT 供应商）以及桌面、iOS 和 Android 客户端，还能通过 ACP 驱动外部 Agent。`unsafe` 代码在整个 workspace 中被禁止，但 Swift 桥接、工具和本地模型封装等 crate 有例外。
 
-**核心取舍**：以较大的二进制体积（据项目 README 为 44MB — 包含 Web UI + 语音引擎）为代价换取安全性和可审计性。
+**核心取舍**：以体积为代价换取安全性和可审计性：2026 年 10 月版本的 Linux x86-64 二进制解压后为 186MB。
 
-**适用场景**：你想要 Rust 的安全保证，同时需要语音支持和一个紧凑、可审查的 Agent 循环。
+**适用场景**：你想要 Rust 的安全保证，同时需要语音、原生客户端和可审查的 Agent 循环。
 
 `Rust` · `MIT` · [moltis-org/moltis](https://github.com/moltis-org/moltis) · ![Stars](https://img.shields.io/github/stars/moltis-org/moltis?style=flat-square)
 
@@ -310,11 +309,11 @@
 
 #### ZeptoClaw
 
-> **概念**：9 层安全防护全部默认开启，零配置即可使用。约 6MB 二进制、每个 workspace 约 6MB 内存。
+> **概念**：9 层安全防护全部默认开启，无需配置。README 称二进制约 6MB，每个租户约占 6MB 内存。
 
 **架构**：MessageBus 从 Channels → Agent Loop → Provider Stack 进行路由。9 层安全防护全部默认启用：(1) 沙箱（6 种运行时选项）、(2) 提示词注入检测、(3) 密钥泄露扫描、(4) 策略引擎、(5) 输入验证、(6) Shell 黑名单、(7) SSRF 防护、(8) 链式告警（检测写入→执行等危险序列）、(9) 工具审批关卡。
 
-**核心取舍**：以灵活性为代价换取开箱即用的安全性（9 层，而非某些来源声称的 7 层）。支持多租户（每个 workspace 约 6MB，可运行数百个），但对允许的操作有明确约束。
+**核心取舍**：以灵活性为代价换取默认安全。它面向单台 VPS 上的数百个租户，但对允许的操作有明确限制。v0.9.2 发布的二进制因平台不同为 7-11MB。支持 18 个供应商和 10 个内置渠道。
 
 **适用场景**：你为多个用户托管 Agent，需要强大的默认安全性且无需逐租户配置。
 
@@ -324,11 +323,11 @@
 
 #### OpenCrabs
 
-> **概念**：自我修改的 Agent。可以编辑自身源码、重新编译并通过 `exec()` 热重启。
+> **概念**：自修改 Agent。它可以编辑自己的源码，编译、测试，然后通过 `exec()` 热重启。
 
-**架构**：Brain 系统包含可在对话轮次间实时编辑的文件（SOUL、IDENTITY、USER、AGENTS、TOOLS、MEMORY）。`/rebuild` 将源码克隆到 `~/.opencrabs/source/`，编译后通过 `exec()` 替换当前运行的进程。本地嵌入使用 embeddinggemma-300M（768 维，无需外部 API）。`zeroize` crate 从内存中清除 API 密钥。通过 JSON-RPC 2.0 实现 A2A Protocol（Agent-to-Agent）。
+**架构**：同一套 Rust 代码生成终端应用，并从 v0.6 起提供桌面应用。Brain 文件（SOUL、IDENTITY、USER、AGENTS、TOOLS、MEMORY）可在运行时编辑。实验性的自我改进循环会记录工具结果和用户纠正，并在不询问的情况下修改 Brain 文件。`/evolve` 安装经过校验的发布版本，自动更新默认开启。检索结合 FTS5 与本地 embeddinggemma-300M 向量。`zeroize` 会清除内存中的 API 密钥，Agent 之间可通过 A2A 协议通信。
 
-**核心取舍**：以稳定性为代价换取真正的自我修改能力。一个能重写自己的 Agent 也可能搞坏自己。
+**核心取舍**：以稳定性和监督为代价换取真正的自我修改。工具默认无需确认即可运行（`approval_policy = "auto-always"`），因此渠道白名单是主要的访问边界。发布的二进制超过 100MB。
 
 **适用场景**：你想要一个通过修改自身代码和工具来学习的 Agent，并且喜欢 tmux 风格的 TUI 来管理并行会话。
 
@@ -338,13 +337,13 @@
 
 #### MicroClaw
 
-> **概念**：Rust Agent，具备 16 个渠道适配器（源码审计确认：Telegram、Discord、Slack、Feishu/Lark、IRC、Web、Matrix、DingTalk、Email、iMessage、Nostr、QQ、Signal、WeChat、WhatsApp、ACP）。
+> **概念**：同一个 Rust Agent 引擎，两种形态：常驻服务器和可嵌入的 SDK crate。
 
-**架构**：用 Rust 重写的统一 Agent 循环。内置文档处理（PDF、DOCX、XLSX、PPTX）。ACP（Agent Client Protocol）支持 stdio 服务器模式。包含 MCP 支持。`microclaw doctor` 用于诊断，`microclaw upgrade` 用于自更新。
+**架构**：会话、工具步骤和待发送消息都保存在 SQLite 中，因此重启后可以继续工作。如果写操作被中断，恢复流程会停下来请你确认，而不是重复执行。Shell 命令默认在沙箱中运行（Seatbelt、bubblewrap/Landlock 或 Docker）。记忆可使用 SQLite，或带 pgvector 的 Postgres。它还支持技能、插件、hooks、MCP、A2A 和 ACP。
 
-**核心取舍**：以成熟度为代价换取渠道广度。支持 Telegram、Discord、Slack、Feishu/Lark、IRC、Web、Matrix 等，但项目仍处于 v1.0 之前（v0.1.x）。
+**核心取舍**：以渠道广度为代价换取持久性和可嵌入性。早期版本有 16 个适配器；自 v1.0 起，原生渠道缩减为 Telegram、Discord 和 Slack，外加 Web UI 和通用 webhook。飞书、微信、IRC 等现在需要自己搭建桥接。
 
-**适用场景**：你需要一个同时支持 Feishu/Lark 和中文平台以及西方渠道的 Rust Agent，且不介意使用早期阶段的软件。
+**适用场景**：你想在 Rust 应用中嵌入 Agent，或需要能跨重启持续的长时间任务。生产环境请使用 `stable` 分支。
 
 `Rust` · `MIT` · [microclaw/microclaw](https://github.com/microclaw/microclaw) · ![Stars](https://img.shields.io/github/stars/microclaw/microclaw?style=flat-square)
 
@@ -354,11 +353,11 @@
 
 #### NullClaw
 
-> **概念**：678KB 二进制。50+ 供应商、19 个渠道、35+ 工具 — 全部在 1MB 内存以内运行。启动时间 <2ms。
+> **概念**：用 Zig 编写的超小型 Agent：一个静态二进制包含 50+ 供应商、19 个渠道和 35+ 工具。
 
 **架构**：Zig 语言，手动 vtable 接口（函数指针表 — 无编译器生成的 trait 对象开销）。`comptime` 元编程避免了 proc macro / codegen 膨胀。SQLite 混合方案：vector BLOBs + FTS5 + BM25。通过单个 `build.zig` 交叉编译到 ARM、x86、RISC-V。分层沙箱自动检测：Landlock → Firejail → Bubblewrap → Docker。
 
-**核心取舍**：以生态成熟度为代价换取极致精简。Zig 的社区规模小于 Rust 或 Go。
+**核心取舍**：以生态成熟度为代价换取极致精简。README 中 678KB、约 1MB 内存的数据，来自 2026 年 2 月对体积优化版本的测试；v2026.5.29 发布的二进制为 4-6MB。
 
 **适用场景**：你想要一个极小的 Agent 二进制，从 Raspberry Pi GPIO 控制到 VPS 部署都能运行。
 
@@ -368,11 +367,11 @@
 
 #### PicoClaw
 
-> **概念**：Go 单二进制，可在 10 美元硬件上运行。交叉编译支持 RISC-V、ARM、MIPS、x86。
+> **概念**：硬件厂商 Sipeed 推出的 Go 单一二进制，面向 10 美元级开发板。可交叉编译到 RISC-V、ARM、MIPS 和 x86。
 
-**架构**：`cmd/` + `pkg/` + `config/` + `web/` 结构。供应商抽象层覆盖 30+ LLM 后端。原生 MCP 集成。参考目标硬件：LicheeRV-Nano（9.90 美元，0.8GHz 单核）。95% 的核心代码由 AI 生成（受 nanobot 架构启发，但用 Go 从零重建）。
+**架构**：供应商（30+）和渠道（19 个）都通过 Go 接口抽象，原生支持 MCP，并按规则把简单查询路由到更便宜的模型。两项较新的功能需手动开启：子进程隔离（Linux 用 bubblewrap，Windows 用受限令牌），以及从过往轮次中起草技能的自我进化。参考开发板为 LicheeRV-Nano。项目称 95% 的核心代码由 Agent 编写。
 
-**核心取舍**：以功能深度为代价换取硬件可及性。Go 的简洁性使 10 美元部署成为可能，但限制了 Rust 中可用的高级模式。
+**核心取舍**：以成熟度为代价换取硬件覆盖面。README 承认近期版本可能占用 10-20MB 内存，而非不到 10MB；v0.3.1 二进制约 35MB。它还建议在 v1.0 之前不要用于生产环境。
 
 **适用场景**：你想在廉价硬件上运行 Agent（旧 Android 手机 + Termux、RISC-V 开发板、RPi），且 Go 是你的首选语言。
 
@@ -384,7 +383,7 @@
 
 > **概念**：基于 ESP32-S3 的 C 语言实现，运行 FreeRTOS。无 Linux、无 Node.js、无 Shell。USB 供电即可运行。
 
-**架构**：双核：Core 0 处理 I/O（WiFi、Telegram、WebSocket、串口），Core 1 专门运行 Agent 循环（通过 `xTaskCreatePinnedToCore` 固定）。16MB Flash、8MB PSRAM。ReAct Agent 循环，每轮最多 10 次迭代（每次 LLM 响应最多 4 个并行工具调用）。
+**架构**：Core 0 处理 I/O（Wi-Fi、Telegram、飞书、串口），Core 1 运行 Agent 循环，通过 `xTaskCreatePinnedToCore` 绑定。目标硬件是带 16MB 闪存和 8MB PSRAM 的 ESP32-S3。每轮最多 24 次工具迭代，每次响应最多 4 个工具调用。技能可以包含在芯片上运行的 Lua 脚本。记忆会按与查询的相关度排序，以放入很小的字节预算。模型在远端运行：Anthropic、OpenAI 或 Gemini。
 
 **核心取舍**：以有限的算力和渠道为代价换取最低的功耗和成本（5-10 美元开发板，约 0.5W）。
 
@@ -398,13 +397,13 @@
 
 #### Hermes Agent
 
-> **概念**：唯一具有闭环学习能力的 Agent。复杂任务会自动转化为可复用的技能，并在后续使用中持续改进。
+> **概念**：围绕闭环学习构建。复杂任务会变成可复用的技能，并在使用中不断改进。
 
-**架构**：同步 `AIAgent` 类执行循环：构建提示词 → 调用 LLM → 分发工具 → 追加结果 → 循环（最多 90 次迭代）。学习闭环：复杂任务触发自动技能创建 → 技能以 agentskills.io 文档存储 → 技能在后续使用中自我修改 → Honcho 辩证法用户建模跨会话构建对用户的理解。6 种终端后端：本地、Docker、SSH、Modal（无服务器）、Daytona（云工作区）、Singularity（HPC）。MCP 一等公民，支持 OAuth 和采样。
+**架构**：`AIAgent` 循环反复构建提示、调用模型、执行工具，默认没有迭代次数上限。完成复杂任务后，它会以 agentskills.io 格式编写技能，并在之后使用时修订。过往会话可用 FTS5 检索，用户建模通过 Honcho 插件提供。共有 21 个消息平台插件和 30 多个模型供应商。内置六种终端后端：本地、Docker、SSH、Modal、Daytona 和 Vercel Sandbox；Singularity 以插件形式提供。
 
-**核心取舍**：以打磨程度为代价换取学习能力和灵活性。没有原生应用、没有 GUI — 仅 CLI/TUI + 消息平台。多 LLM 供应商支持（Anthropic、OpenAI、Google、xAI、DeepSeek、Kimi、MiniMax，以及通过 OpenRouter 接入 200+ 模型），支持 `/model` 实时切换（无需重启）。
+**核心取舍**：以隔离性为代价换取学习能力和灵活性。命令默认在宿主机上运行，项目自己的安全策略也指出，只有操作系统级隔离才算安全边界，审批提示不算。
 
-**适用场景**：你想要一个随时间不断进步的 Agent，可在任何地方运行（笔记本到 5 美元 VPS 再到 HPC 集群），且你更看重模型自由度而非 GUI 精致度。也适用于自训练模型的场景（Atropos RL 管线）。
+**适用场景**：你想要一个越用越好、可以在笔记本、服务器和手机之间延续使用的 Agent。Hermes 现在有桌面和移动应用，还能导出轨迹用于训练自己的模型。
 
 `Python` · `MIT` · [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) · ![Stars](https://img.shields.io/github/stars/NousResearch/hermes-agent?style=flat-square)
 
@@ -456,13 +455,13 @@
 
 #### AstrBot
 
-> **概念**：14+ IM 平台、大型插件市场、桌面应用。早于 Claw 生态（最初名为 QQChannelChatGPT，创建于 2022 年 12 月）— 本指南中代码库最成熟的项目。
+> **概念**：面向 IM 应用的聊天机器人平台，拥有 18 个平台适配器和大型插件市场。它早于 Claw 生态（2022 年 12 月以 QQChannelChatGPT 起步）。
 
-**架构**：事件总线 + 消息管线（自 2022 年以来经历 3 次大型重构）。插件市场（项目声称 1,000+ 社区插件）。自动上下文压缩。桌面版（AstrBot-desktop）支持 Linux/macOS。WebUI 中集成 Monaco Editor。
+**架构**：事件总线连接消息管线。项目称有 3,000+ 插件。Agent 可以在本地或第三方沙箱中运行 shell 和 Python 代码；在本地时，AstrBot 会尝试启用 Seatbelt 等操作系统隔离。该隔离不覆盖插件和 MCP 服务器。桌面版和启动器位于独立仓库。
 
-**核心取舍**：以 AGPL-3.0 许可证为代价（生态中最严格 — 商用需开源）换取最广泛的平台覆盖和插件生态。
+**核心取舍**：以 AGPL-3.0 许可证为代价换取广泛的平台覆盖和丰富的插件生态：如果通过网络提供修改后的版本，就必须公开源码。
 
-**适用场景**：你需要广泛的 IM 平台覆盖（尤其是中文平台：QQ、企业微信、飞书、钉钉），且需要成熟的插件生态。注意：部分列出的平台（如 WhatsApp）标记为"即将推出"。请注意 AGPL 许可证。
+**适用场景**：你需要广泛的 IM 覆盖，尤其是国内平台（QQ、微信、企业微信、飞书、钉钉）。WhatsApp 仍标注为“Coming Soon”。
 
 `Python` · `AGPL-3.0` · [AstrBotDevs/AstrBot](https://github.com/AstrBotDevs/AstrBot) · ![Stars](https://img.shields.io/github/stars/AstrBotDevs/AstrBot?style=flat-square)
 
@@ -472,7 +471,7 @@
 
 > **概念**："神经系统"架构，具备动态技能生成能力 — Agent 自己编写新工具，通过 AST 解析验证。
 
-**架构**：中央 `app.py` 协调 29 个只读核心技能和一个动态技能目录，Agent 在运行时生成新工具并通过 AST 验证。可通过 CDP 附加到现有 Chrome 会话 — 直接访问你已登录的账户（无需 API 密钥）。深度 Google 生态集成（Calendar、Gmail、Drive、Maps）。ChromaDB 向量存储 + JSONL 日志。
+**架构**：核心的 `app.py`（约 6,900 行）协调 37 个只读核心技能，以及一个供 Agent 自行添加技能的可写目录；新增技能会经过 AST 解析和模块禁用列表检查。它可以通过 CDP 接入你已登录的 Chrome，因此无需 API 密钥就能操作你的账户。它集成 Google 日历、Gmail、Drive 和 Maps，可连接 MCP 服务器，还能通过 15 分钟一次的心跳主动联系你。模型通过 LiteLLM 路由。记忆使用 ChromaDB 和 JSONL 日志。
 
 **核心取舍**：以显著的安全攻击面为代价换取最大能力（Agent 创建自己的工具 + 使用你的浏览器会话）。README 警告：仅限本地使用。
 
@@ -628,7 +627,7 @@
 
 #### ClawDroid
 
-> **概念**：原生 Android APK，内嵌 Go 后端。整个 Agent 在设备上运行 — 无需服务器。
+> **概念**：内嵌 Go 后端的原生 Android APK，fork 自 PicoClaw。整个 Agent 在设备上运行，无需服务器。
 
 **架构**：Kotlin/Jetpack Compose 前端 + Go 后端编译为 APK 内的原生库。本地 WebSocket 位于 `ws://127.0.0.1:18793`。40+ 工具按类别组织（闹钟、日历、通讯录、通信、媒体、导航、设备控制、设置、网页）。无障碍服务用于设备自动化。
 
@@ -658,11 +657,11 @@
 
 #### Autobot
 
-> **概念**：Crystal 语言 — Ruby 语法，C 性能。2MB 二进制、5MB 内存、<20ms 启动。内核级强制沙箱。
+> **概念**：用 Crystal 编写，兼具类 Ruby 语法和编译型语言的速度。README 称二进制 3MB、内存约 5MB、启动不到 20ms。命令在由内核强制的沙箱中运行。
 
-**架构**：98.9% Crystal。通过 Docker/bubblewrap mount namespaces 实现内核级强制沙箱（不是应用级路径检查）。Cron 任务通过向事件总线发布 `InboundMessage`（`channel: "system"`）来触发 — cron 任务本质上就是一条消息，触发一次完整的 Agent 轮次。JSONL 会话管理，50 条消息阈值时进行记忆整合。
+**架构**：命令在 Docker 或 bubblewrap 的挂载命名空间中运行，因此工作区以外的文件对 Agent 来说并不存在。Cron 任务以 `channel: "system"` 向事件总线发布 `InboundMessage`，触发一次完整的 Agent 轮次。会话为 JSONL 格式，以 50 条消息为窗口整合记忆。渠道包括 Telegram、Slack、WhatsApp 和 Zulip。
 
-**核心取舍**：以 Crystal 社区规模小为代价换取生态中最佳的资源效率。找贡献者很难。
+**核心取舍**：以 Crystal 社区规模小、难找贡献者为代价换取低资源占用。v0.9.1 二进制在 macOS 上约 3MB，但在 Linux 上为 9-10MB。
 
 **适用场景**：你想在单台机器上运行数十个隔离的 Bot 实例，且欣赏 Ruby 式语法与 C 级性能的结合。
 
@@ -672,15 +671,15 @@
 
 #### FastClaw
 
-> **概念**：Go 单二进制，零依赖。内置 Telegram/Discord/Slack，嵌入式 Web 仪表盘，通过 goroutine 实现并发工具执行。
+> **概念**：单个 Go 二进制的“Agent 工厂”。它为众多用户托管大量 Agent，每个 Agent 都有自己的人格、记忆、技能和渠道。
 
-**架构**：完整的 ReAct Agent 循环位于 `internal/agent/loop.go`（约 836 行）。Gateway 编排多 Agent 团队，配备 pub/sub 消息总线。13 个内置工具（exec、文件 I/O、web fetch/search、记忆搜索、cron、子 Agent 生成）。通过 JSON-RPC 2.0 子进程实现的插件系统。MCP 支持（stdio + HTTP）。2 个原生 LLM 供应商：OpenAI 兼容（覆盖 OpenAI、DeepSeek、Gemini、Groq、Ollama、OpenRouter）+ Anthropic Messages API。双层记忆：MEMORY.md（LLM 更新的持久化事实）+ FTS5 可搜索对话日志。Skills learner 在 N 次工具调用后自动提取模式。通过连续参数的 SHA256 哈希进行循环检测。
+**架构**：`internal/agent/loop.go` 中的 Agent 循环已增长到约 4,500 行。除技能目录外，所有数据都存放在数据库中：默认 SQLite，多副本部署时使用 Postgres 加 Redis。Bot 可接入 9 种聊天服务，包括 Telegram、Slack、WhatsApp、微信和飞书。代码可在 Docker、E2B 或 BoxLite 沙箱中运行。学习器会把包含多次工具调用的任务提炼为技能，插件以 JSON-RPC 子进程运行。它提供 OpenAI 兼容 API，可作为后端使用。
 
-**核心取舍**：以较小的社区和默认宽松的安全性（可选 Docker 沙箱，无内核级隔离）为代价换取 Go 的简洁性和零依赖部署。提供 OpenClaw 插件桥接。
+**核心取舍**：以许可证的开放性为代价换取便捷的多用户托管。FastClaw 使用自己的 Community License：在 Apache-2.0 基础上附加条款，为其他组织托管或移除品牌标识都需要取得商业许可。在自托管环境中，除非强制启用沙箱，否则命令直接在宿主机上运行。
 
-**适用场景**：你想要一个无需 Node.js/Python 即可在任何地方部署的单二进制 Agent，内置渠道、Web 仪表盘，以及 Go 的并发模型用于并行工具执行。
+**适用场景**：你想用一个二进制为自己的团队或产品用户提供 Agent，且许可证条款符合你的用途。
 
-`Go` · `MIT` · [fastclaw-ai/fastclaw](https://github.com/fastclaw-ai/fastclaw) · ![Stars](https://img.shields.io/github/stars/fastclaw-ai/fastclaw?style=flat-square)
+`Go` · `FastClaw Community License` · [fastclaw-ai/fastclaw](https://github.com/fastclaw-ai/fastclaw) · ![Stars](https://img.shields.io/github/stars/fastclaw-ai/fastclaw?style=flat-square)
 
 ---
 
@@ -721,14 +720,14 @@
 | 方案 | 框架 | 工作原理 |
 |---|---|---|
 | **WASM 沙箱** | IronClaw, OpenFang | 工具在 WASM 沙箱中运行 — 凭证在host/guest 边界注入 |
-| **内核沙箱 (Landlock+seccomp)** | NemoClaw (用于 OpenClaw), OpenShell (适用于任何 Agent) | 通过 NVIDIA OpenShell 实现 Landlock LSM + seccomp + 网络命名空间。逐二进制网络策略 |
-| **容器隔离** | NanoClaw, Moltis, Agent Zero, nod, moltworker | 每会话 Docker/Apple Container。NanoClaw 的 OneCLI Agent Vault 将密钥保存在容器外。Agent Zero、nod 和 moltworker 隔离的是一个共享工作区，而不是每个会话 |
+| **内核沙箱 (Landlock+seccomp)** | NemoClaw (OpenClaw、Hermes 等), OpenShell (适用于任何 Agent) | 通过 NVIDIA OpenShell 实现 Landlock LSM + seccomp + 网络命名空间。逐二进制网络策略 |
+| **容器隔离** | NanoClaw, Moltis, Agent Zero, nod, moltworker | NanoClaw（Docker）和 Moltis（Docker、Podman 或 Apple Container）为每个会话使用独立容器。NanoClaw 的凭证网关将密钥保存在容器外。Agent Zero、nod 和 moltworker 隔离的是一个共享工作区，而不是每个会话 |
 | **多层防护（默认开启）** | ZeptoClaw, NullClaw | ZeptoClaw：6 种沙箱选项 + 9 层安全防护。NullClaw：分层自动检测（Landlock → Firejail → Bubblewrap → Docker） |
 | **内核级强制** | Autobot | 通过 bubblewrap 的 mount namespaces（OS 级别，非应用级别） |
-| **命令审批** | OpenClaw, Hermes, OpenCrabs, goose, LobsterAI | 白名单和用户审批关卡。Hermes 额外提供 SSRF 防护 + OSV 恶意软件扫描。goose 默认自动批准 |
+| **命令审批** | OpenClaw, Hermes, ZeroClaw, OpenCrabs, goose, LobsterAI | 白名单和用户审批关卡。ZeroClaw 对中风险操作进行询问，并阻止高风险操作。Hermes 额外提供 SSRF 防护 + OSV 恶意软件扫描。goose 和 OpenCrabs 默认自动批准 |
 | **进程隔离** | TinyClaw | 每个消息渠道以 fork 的子进程运行 |
 | **硬件隔离** | MimiClaw | 专用微控制器上的 FreeRTOS — 无共享 OS |
-| **平台沙箱 (Seatbelt / bubblewrap / Landlock)** | QwenPaw, OpenHuman, CowAgent, JiuwenSwarm | 在操作系统层面限制 shell 命令。CowAgent 需手动开启；JiuwenSwarm 在我们读到的配置模板中为关闭状态 |
+| **平台沙箱 (Seatbelt / bubblewrap / Landlock)** | MicroClaw, ZeroClaw, QwenPaw, OpenHuman, AstrBot, nanobot, PicoClaw, CowAgent, JiuwenSwarm | 在操作系统层面限制 shell 命令。MicroClaw 默认开启。ZeroClaw 和 AstrBot 使用宿主机提供的机制，若没有则可能不隔离。nanobot、PicoClaw 和 CowAgent 需手动开启；JiuwenSwarm 在我们读到的配置模板中为关闭状态 |
 | **虚拟机** | MagenticLite, Osaurus | 代码在独立的 Linux 虚拟机中运行：QEMU（Quicksand）或 Apple Containerization |
 | **服务端授权** | Cloudflare OS, nod | 所有外部操作都要经过模型之外的策略层。Cloudflare OS 模拟结果并让审批排队；nod 则要求操作与用户自己说过的话相符 |
 
@@ -736,21 +735,21 @@
 
 | 渠道数量 | 框架 |
 |---|---|
-| **40+** | OpenFang |
-| **22+** | OpenClaw |
-| **14-29** | AstrBot, MicroClaw, NullClaw, Hermes Agent, PicoClaw, ZeroClaw (源码审计确认 29 个), QwenPaw (18), OpenHuman (14) |
-| **5-13** | nanobot, ZeptoClaw, Moltis, OpenCrabs, NanoClaw, ClawDroid, DroidClaw, FastClaw, CowAgent, Octop (12), DeerFlow (9), JiuwenSwarm (9), LobsterAI (8), Osaurus (7) |
-| **1-4** | SupaClaw, Autobot, TinyClaw, BabyClaw, MimiClaw (Telegram + WebSocket), nod (Telegram + WhatsApp), goose (Telegram) |
+| **40+** | OpenFang (已归档) |
+| **25+** | OpenClaw, ZeroClaw (README 称 30+) |
+| **14-29** | Hermes Agent (21), PicoClaw (19), NanoClaw (19), NullClaw (19), AstrBot (18), nanobot (18), QwenPaw (18), OpenHuman (14) |
+| **5-13** | Octop (12), ZeptoClaw (10), FastClaw (9), DeerFlow (9), JiuwenSwarm (9), LobsterAI (8), Moltis (8), Osaurus (7), ClawDroid (6), OpenCrabs (5), MicroClaw (5), CowAgent |
+| **1-4** | Autobot (4), SupaClaw (4), TinyClaw (3), MimiClaw (Telegram, Feishu, WebSocket), IronClaw (Telegram, Slack), nod (Telegram, WhatsApp), BabyClaw, TrinityClaw, goose (Telegram) |
 
 ### LLM 供应商策略
 
 | 策略 | 框架 | 方式 |
 |---|---|---|
-| **供应商无关（20+）** | Hermes Agent | 20+ 供应商原生 SDK，实时 `/model` 切换，无需重启 |
-| **原生多供应商** | ZeroClaw (17+ 实际实现), NullClaw (40-50 独立服务), PicoClaw (30+) | 直接供应商集成，配置驱动选择 |
-| **混合原生 + 兼容** | ZeptoClaw (仓库声称不一：9-16), OpenFang (26-27), AstrBot (10+) | 核心供应商原生接入，其余通过 OpenAI 兼容 API |
-| **多供应商回退** | OpenCrabs | 优先级顺序：Anthropic → OpenAI → GitHub → Gemini → OpenRouter → 其他 |
-| **Claude 为主 + 兼容** | NanoClaw | Claude Agent SDK 为主，同时支持 Ollama、Together AI、Fireworks 及任何 Anthropic 兼容端点 |
+| **供应商无关（30+）** | Hermes Agent | 30 多个供应商插件，实时 `/model` 切换，无需重启 |
+| **原生多供应商** | ZeroClaw (约 20), NullClaw (50+), PicoClaw (30+) | 直接供应商集成，配置驱动选择 |
+| **混合原生 + 兼容** | ZeptoClaw (18), OpenFang (27), AstrBot (10+), MicroClaw | 核心供应商原生接入，其余通过 OpenAI 兼容 API |
+| **多供应商回退** | OpenCrabs | 在配置中自行定义回退链，任何已配置的供应商都可加入 |
+| **Claude 为主 + 兼容** | NanoClaw | 默认使用 Claude Agent SDK。可选 Codex、Cursor 和 OpenCode 作为运行时，Ollama 可通过其 Anthropic 兼容端点使用 |
 | **LiteLLM 抽象** | TrinityClaw, Agent Zero | Python LiteLLM 实现多供应商路由 |
 | **Vercel AI SDK** | SupaClaw | TypeScript 通过 Vercel 实现多供应商 |
 | **内置本地模型** | Osaurus (MLX), goose (进程内), QwenPaw (自有 QwenPaw-Flash 模型) | 推理在应用内部或旁边运行，云端供应商可选 |
@@ -764,9 +763,9 @@
 | **自我修改** | OpenCrabs | Agent 编辑自身源码、重建、热重启 |
 | **动态技能生成** | TrinityClaw | Agent 编写新工具，通过 AST 验证 |
 | **人格进化** | BabyClaw, HermitClaw | Cron 重写身份；层次化反思 |
-| **Dream/整合** | OpenClaw, nanobot | Grounded REM 回填；两阶段 Dream 记忆 |
+| **Dream/整合** | nanobot | 定期回顾已总结的对话并更新长期记忆。OpenClaw 已于 2026 年 12 月移除类似功能 |
 | **向量 + FTS 混合** | NullClaw, Moltis, OpenCrabs | SQLite FTS5 + 向量嵌入 |
-| **基于证据的技能更新** | CowAgent, JiuwenSwarm, nod | 根据真实任务结果修订技能或已保存的步骤。CowAgent 会先创建快照，因此可以撤销 |
+| **基于证据的技能更新** | CowAgent, JiuwenSwarm, nod, PicoClaw (需手动开启) | 根据真实任务结果修订技能或已保存的步骤。CowAgent 会先创建快照，因此可以撤销 |
 | **Markdown 知识库** | QwenPaw, CowAgent | 将对话整理为相互链接、可人工编辑的 Markdown |
 | **静态技能** | 其他所有 | 由人类创建技能，由 Agent 执行 |
 
@@ -775,17 +774,17 @@
 | 目标 | 框架 |
 |---|---|
 | **裸金属（5-10 美元）** | MimiClaw (ESP32-S3 约 5 美元), PicoClaw (10 美元), NullClaw |
-| **10 美元硬件** | PicoClaw (LicheeRV-Nano), ZeroClaw (ESP32) |
+| **10 美元硬件** | PicoClaw (LicheeRV-Nano) |
 | **Android 设备** | ClawDroid, DroidClaw, PicoClaw (Termux) |
 | **5 美元 VPS** | Hermes (Modal hibernation), NullClaw, Autobot |
 | **Docker** | 多数（OpenClaw, NanoClaw, Moltis, ZeptoClaw...） |
 | **无服务器 / 云工作区** | Hermes (Modal serverless, Daytona workspace), SupaClaw (Supabase Edge) |
-| **企业沙箱** | NemoClaw (将 OpenClaw 封装在 NVIDIA OpenShell 中), OpenShell (可封装任何 Agent) |
-| **HPC 集群** | Hermes (Singularity) |
-| **桌面原生** | OpenClaw (macOS/iOS/Android), OpenFang (Tauri), OpenHuman (Tauri), goose, LobsterAI, nod, Osaurus (仅 macOS) |
+| **企业沙箱** | NemoClaw (将多个 Agent 部署到 NVIDIA OpenShell), OpenShell (可封装任何 Agent) |
+| **HPC 集群** | Hermes (Singularity 插件) |
+| **桌面原生** | OpenClaw (macOS, Windows, Linux, iOS, Android), Hermes (桌面和移动端), Moltis (桌面和移动端), OpenCrabs, OpenHuman (Tauri), goose, LobsterAI, nod, Osaurus (仅 macOS) |
 | **无服务器（Supabase）** | SupaClaw (Edge Functions + pg_cron，带管理面板) |
 | **Cloudflare Workers** | moltworker (在 Sandbox 容器中运行 OpenClaw), Cloudflare OS |
-| **Kubernetes** | DeerFlow (沙箱 Pod), OpenShell (Helm), Octop (Helm) |
+| **Kubernetes** | DeerFlow (沙箱 Pod), OpenShell (Helm), NemoClaw, Octop (Helm), FastClaw (Helm) |
 | **手机远程控制** | LobsterAI (iOS, Android, HarmonyOS), CowAgent (相同平台，公测中) |
 
 ---
@@ -794,48 +793,50 @@
 
 按 GitHub Stars 排序（实时徽章见上方，以下为参考快照）。
 
-| # | 项目 | 语言 | 类别 | Stars (2026 年 12 月) |
-|---|---------|------|----------|-------------------|
-| 1 | [OpenClaw](https://github.com/openclaw/openclaw) | TypeScript | 全功能平台 | ~397K |
-| 2 | [Hermes Agent](https://github.com/NousResearch/hermes-agent) | Python | 自我进化 | ~276K |
-| 3 | [DeerFlow](https://github.com/bytedance/deer-flow) | Python | 超级 Agent 外壳 | ~87K |
-| 4 | [goose](https://github.com/aaif-goose/goose) | Rust | 桌面 / 可嵌入 | ~58K |
-| 5 | [nanobot](https://github.com/HKUDS/nanobot) | Python | 轻量级 | ~51K |
-| 6 | [AstrBot](https://github.com/AstrBotDevs/AstrBot) | Python | IM 聊天机器人 | ~49K |
-| 7 | [CowAgent](https://github.com/zhayujie/CowAgent) | Python | 自我改进 | ~48K |
-| 8 | [OpenHuman](https://github.com/tinyhumansai/openhuman) | Rust | 可嵌入外壳 | ~43K |
-| 9 | [QwenPaw](https://github.com/agentscope-ai/QwenPaw) | Python | 多渠道助手 | ~39K |
-| 10 | [ZeroClaw](https://github.com/zeroclaw-labs/zeroclaw) | Rust | Rust 原生 | ~34K |
-| 11 | [NanoClaw](https://github.com/qwibitai/nanoclaw) | TypeScript | 轻量级 | ~31K |
-| 12 | [PicoClaw](https://github.com/sipeed/picoclaw) | Go | 嵌入式 | ~30K |
-| 13 | [NemoClaw](https://github.com/NVIDIA/NemoClaw) | TypeScript | 安全外壳 | ~23K |
-| 14 | [OpenShell](https://github.com/ai-openshell/openshell) | Rust | Agent 沙箱运行时 | ~23K |
-| 15 | [Agent Zero](https://github.com/agent0ai/agent-zero) | Python | 完整 Linux 电脑 | ~20K |
-| 16 | [OpenFang](https://github.com/RightNow-AI/openfang) (已归档) | Rust | Agent OS | ~18K |
-| 17 | [Octop](https://github.com/TencentCloud/Octop) | Python | 多用户 | ~14K |
-| 18 | [IronClaw](https://github.com/nearai/ironclaw) | Rust | 隐私优先 | ~13K |
-| 19 | [Cloudflare OS](https://github.com/cloudflare/cloudflare-os) | TypeScript | 基于能力的安全 | ~12K |
-| 20 | [MagenticLite (Magentic-UI)](https://github.com/microsoft/magentic-ui) | Python | 小模型 | ~10K |
-| 21 | [moltworker](https://github.com/cloudflare/moltworker) | TypeScript | OpenClaw 托管 | ~9.9K |
-| 22 | [Osaurus](https://github.com/osaurus-ai/osaurus) | Swift | macOS 原生 | ~8.3K |
-| 23 | [NullClaw](https://github.com/nullclaw/nullclaw) | Zig | 嵌入式 | ~8.3K |
-| 24 | [nod](https://github.com/n8n-io/nod) | TypeScript | 代办差事 | ~8.0K |
-| 25 | [LobsterAI](https://github.com/netease-youdao/LobsterAI) | TypeScript | 桌面 + 移动 | ~6.9K |
-| 26 | [JiuwenSwarm](https://github.com/openJiuwen-ai/jiuwenswarm) | Python | 分布式群体 | ~6.5K |
-| 27 | [MimiClaw](https://github.com/memovai/mimiclaw) | C | 裸金属 | ~5.9K |
-| 28 | [TinyAGI](https://github.com/TinyAGI/tinyagi) | TypeScript | 多 Agent | ~3.6K |
-| 29 | [Moltis](https://github.com/moltis-org/moltis) | Rust | 可审计 | ~3.0K |
-| 30 | [DroidClaw](https://github.com/unitedbyai/droidclaw) | TypeScript | 移动端 | ~1.6K |
-| 31 | [FastClaw](https://github.com/fastclaw-ai/fastclaw) | Go | 零依赖 | ~1.4K |
-| 32 | [OpenCrabs](https://github.com/opencrabs/opencrabs) | Rust | 自我修改 | ~1.1K |
-| 33 | [MicroClaw](https://github.com/microclaw/microclaw) | Rust | 多渠道 | ~761 |
-| 34 | [ZeptoClaw](https://github.com/qhkm/zeptoclaw) | Rust | 安全优先 | ~657 |
-| 35 | [HermitClaw](https://github.com/brendanhogan/hermitclaw) | Python | 自主生物 | ~328 |
-| 36 | [SupaClaw](https://github.com/vincenzodomina/supaclaw) | TypeScript | 无服务器 | ~62 |
-| 37 | [Autobot](https://github.com/crystal-autobot/autobot) | Crystal | 高效率 | ~47 |
-| 38 | [ClawDroid](https://github.com/KarakuriAgent/clawdroid) | Go/Kotlin | Android | ~33 |
-| 39 | [BabyClaw](https://github.com/yogesharc/babyclaw) | JavaScript | 极简 | ~16 |
-| 40 | [TrinityClaw](https://github.com/TrinityClaw/trinity-claw) | Python | 动态技能 | ~12 |
+| # | 项目 | 语言 | 类别 | 最新版本 | Stars (2026 年 12 月) |
+|---|---------|------|----------|----------------|-------------------|
+| 1 | [OpenClaw](https://github.com/openclaw/openclaw) | TypeScript | 全功能平台 | v2026.12.20 (2026-12) | ~397K |
+| 2 | [Hermes Agent](https://github.com/NousResearch/hermes-agent) | Python | 自我进化 | v1.1.0 (2026-12) | ~276K |
+| 3 | [DeerFlow](https://github.com/bytedance/deer-flow) | Python | 超级 Agent 外壳 | v2.2.0 (2026-11) | ~87K |
+| 4 | [goose](https://github.com/aaif-goose/goose) | Rust | 桌面 / 可嵌入 | v1.64.0 (2026-12) | ~58K |
+| 5 | [nanobot](https://github.com/HKUDS/nanobot) | Python | 轻量级 | v0.5.1 (2026-12) | ~51K |
+| 6 | [AstrBot](https://github.com/AstrBotDevs/AstrBot) | Python | IM 聊天机器人 | v4.30.5 (2026-12) | ~49K |
+| 7 | [CowAgent](https://github.com/zhayujie/CowAgent) | Python | 自我改进 | 2.3.1 (2026-12) | ~48K |
+| 8 | [OpenHuman](https://github.com/tinyhumansai/openhuman) | Rust | 可嵌入外壳 | v0.64.15 (2026-10) | ~43K |
+| 9 | [QwenPaw](https://github.com/agentscope-ai/QwenPaw) | Python | 多渠道助手 | v2.3.1 (2026-12) | ~39K |
+| 10 | [ZeroClaw](https://github.com/zeroclaw-labs/zeroclaw) | Rust | Rust 原生 | v0.9.1 (2026-12) | ~34K |
+| 11 | [NanoClaw](https://github.com/nanocoai/nanoclaw) | TypeScript | 轻量级 | v2026.11.0 (2026-11) | ~31K |
+| 12 | [PicoClaw](https://github.com/sipeed/picoclaw) | Go | 嵌入式 | v0.3.1 (2026-07) | ~30K |
+| 13 | [NemoClaw](https://github.com/NVIDIA/NemoClaw) | Rust | 安全外壳 | v0.1.2 (2026-12) | ~23K |
+| 14 | [OpenShell](https://github.com/ai-openshell/openshell) | Rust | Agent 沙箱运行时 | v0.1.14 (2026-12) | ~23K |
+| 15 | [Agent Zero](https://github.com/agent0ai/agent-zero) | Python | 完整 Linux 电脑 | v2.16 (2026-11) | ~20K |
+| 16 | [OpenFang](https://github.com/RightNow-AI/openfang) (已归档) | Rust | Agent OS | v0.6.9 (2026-05) | ~18K |
+| 17 | [Octop](https://github.com/TencentCloud/Octop) | Python | 多用户 | v1.0.3b14 (2026-12) | ~14K |
+| 18 | [IronClaw](https://github.com/nearai/ironclaw) | Rust | 隐私优先 | v1.4.1 (2026-09) | ~13K |
+| 19 | [Cloudflare OS](https://github.com/cloudflare/cloudflare-os) | TypeScript | 基于能力的安全 | — (2026-12) | ~12K |
+| 20 | [MagenticLite (Magentic-UI)](https://github.com/microsoft/magentic-ui) | Python | 小模型 | v0.2.1 (2026-05) | ~10K |
+| 21 | [moltworker](https://github.com/cloudflare/moltworker) | TypeScript | OpenClaw 托管 | — (2026-03) | ~9.9K |
+| 22 | [Osaurus](https://github.com/osaurus-ai/osaurus) | Swift | macOS 原生 | 1.0.25 (2026-12) | ~8.3K |
+| 23 | [NullClaw](https://github.com/nullclaw/nullclaw) | Zig | 嵌入式 | v2026.5.29 (2026-05) | ~8.3K |
+| 24 | [nod](https://github.com/n8n-io/nod) | TypeScript | 代办差事 | v0.11.3 (2026-12) | ~8.0K |
+| 25 | [LobsterAI](https://github.com/netease-youdao/LobsterAI) | TypeScript | 桌面 + 移动 | 2026.12.22 (2026-12) | ~6.9K |
+| 26 | [JiuwenSwarm](https://github.com/openJiuwen-ai/jiuwenswarm) | Python | 分布式群体 | v0.2.10 (2026-12) | ~6.5K |
+| 27 | [MimiClaw](https://github.com/memovai/mimiclaw) | C | 裸金属 | v0.1.1 (2026-03) | ~5.9K |
+| 28 | [TinyAGI](https://github.com/TinyAGI/tinyagi) | TypeScript | 多 Agent | v0.0.20 (2026-03) | ~3.6K |
+| 29 | [Moltis](https://github.com/moltis-org/moltis) | Rust | 可审计 | 20261023.01 (2026-10) | ~3.0K |
+| 30 | [DroidClaw](https://github.com/unitedbyai/droidclaw) | TypeScript | 移动端 | v0.5.3 (2026-02) | ~1.6K |
+| 31 | [FastClaw](https://github.com/fastclaw-ai/fastclaw) | Go | 零依赖 | v1.7.8 (2026-12) | ~1.4K |
+| 32 | [OpenCrabs](https://github.com/opencrabs/opencrabs) | Rust | 自我修改 | v0.6.2 (2026-12) | ~1.1K |
+| 33 | [MicroClaw](https://github.com/microclaw/microclaw) | Rust | 持久化服务器 + SDK | v1.8.7 (2026-12) | ~761 |
+| 34 | [ZeptoClaw](https://github.com/qhkm/zeptoclaw) | Rust | 安全优先 | v0.9.2 (2026-04) | ~657 |
+| 35 | [HermitClaw](https://github.com/brendanhogan/hermitclaw) | Python | 自主生物 | — (2026-02) | ~328 |
+| 36 | [SupaClaw](https://github.com/vincenzodomina/supaclaw) | TypeScript | 无服务器 | — (2026-03) | ~62 |
+| 37 | [Autobot](https://github.com/crystal-autobot/autobot) | Crystal | 高效率 | v0.9.1 (2026-10) | ~47 |
+| 38 | [ClawDroid](https://github.com/KarakuriAgent/clawdroid) | Go/Kotlin | Android | 0.4.1 (2026-03) | ~33 |
+| 39 | [BabyClaw](https://github.com/yogesharc/babyclaw) | JavaScript | 极简 | — (2026-02) | ~16 |
+| 40 | [TrinityClaw](https://github.com/TrinityClaw/trinity-claw) | Python | 动态技能 | — (2026-11) | ~12 |
+
+“—”表示该项目没有发布过版本，此时所示月份为最后一次提交的时间。
 
 ---
 
@@ -845,22 +846,22 @@
 → **OpenClaw** — 原生应用，最大的社区和插件生态
 
 ### "我想让它能学习和自我进化"
-→ **Hermes Agent** — 闭环学习，20+ 供应商，无服务器部署
+→ **Hermes Agent** — 闭环学习，30+ 供应商，无服务器部署
 
 ### "我想要最大安全性"
 → **IronClaw**（WASM 沙箱）或 **ZeptoClaw**（9 层默认安全防护）
 
 ### "我想要最小的二进制"
-→ **NullClaw**（678KB Zig）或 **Autobot**（2MB Crystal）
+→ **NullClaw**（4-6MB，Zig）或 **Autobot**（macOS 3MB，Linux 9-10MB，Crystal）
 
 ### "我想在廉价硬件上运行（5-10 美元）"
 → **MimiClaw**（ESP32-S3，约 5 美元）或 **PicoClaw**（10 美元 Go 二进制）
 
 ### "我想理解每一行代码"
-→ **nanobot**（精简 Python 核心）或 **NanoClaw**（精简 TypeScript 核心）
+→ **BabyClaw**（仅一个 628 行的文件）或 **NanoClaw**（单个宿主进程，约 4 万行）
 
 ### "我想要 24/7 自主运行的 Agent"
-→ **OpenFang**（7 个内置 Hands）或 **HermitClaw**（自主生物）
+→ **MicroClaw**（可跨重启持续的定时任务）或 **HermitClaw**（自主生物）
 
 ### "我想要零基础设施"
 → **SupaClaw**（Supabase 原生）或 **BabyClaw**（单文件）
@@ -869,7 +870,7 @@
 → **ClawDroid**（原生 APK）或 **DroidClaw**（ADB 自动化）
 
 ### "我需要中文平台支持"
-→ **AstrBot**（QQ、微信、钉钉、飞书）或 **MicroClaw**（14+ 渠道，含中文平台），也可选 **QwenPaw**（18 个渠道插件，Apache-2.0）
+→ **AstrBot**（QQ、微信、企业微信、钉钉、飞书）、**QwenPaw**（18 个渠道插件，Apache-2.0）或 **nanobot**（18 个渠道，MIT）
 
 ### "我想要有大公司或基金会支持的项目"
 → **goose**（Linux 基金会）、**OpenShell**（CNCF）、**DeerFlow**（字节跳动）或 **QwenPaw**（阿里巴巴）
@@ -878,7 +879,7 @@
 → **goose**（跨平台）、**LobsterAI**（Office 工作加手机控制）或 **Osaurus**（Mac，离线）
 
 ### "我已经有 Agent，需要一个安全的运行环境"
-→ **OpenShell**（沙箱与出口策略）或 **moltworker**（在 Cloudflare 上运行 OpenClaw，实验性）
+→ **OpenShell**（沙箱与出口策略）、**NemoClaw**（用 YAML 部署同样的沙箱）或 **moltworker**（在 Cloudflare 上运行 OpenClaw，实验性）
 
 ### "会有多人共用"
 → **Octop**（家庭或小团队）或 **Cloudflare OS**（整个公司）

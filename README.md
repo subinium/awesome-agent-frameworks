@@ -46,9 +46,9 @@ This guide describes **architecture and design intent**, not guaranteed working 
 
 **Opinions and superlatives**: Phrases like "the most auditable" or "designed for maximum security" reflect design intent and relative positioning within this ecosystem, not absolute benchmarks. We have not conducted formal security audits or performance comparisons.
 
-**License warnings**: Two projects (HermitClaw, DroidClaw) had no LICENSE file at the time of our audit. Without a license file, code is legally "all rights reserved" regardless of verbal claims. Check the repo before depending on it.
+**License warnings**: Two projects (HermitClaw, DroidClaw) had no LICENSE file at the time of our audit. Without a license file, code is legally "all rights reserved" regardless of verbal claims. Check the repo before depending on it. FastClaw uses its own Community License, which restricts hosting it for others, so it is source-available rather than open source.
 
-**Freshness**: Star counts and version numbers are snapshots. The shields.io badges above each entry are live. The "By Popularity" table is a point-in-time reference. Entries added in December 2026 were checked against each repo's default branch as of December 24, 2026.
+**Freshness**: Star counts and version numbers are snapshots. The shields.io badges above each entry are live. The "By Popularity" table is a point-in-time reference. All 40 entries were checked against each repo's default branch and latest release as of December 24, 2026. Binary sizes in the architecture map come from those release files.
 
 **Not affiliated**: This guide is not endorsed by or affiliated with any listed project. If you are a maintainer and believe something is inaccurate, please open an issue.
 
@@ -95,28 +95,27 @@ This guide maps that design space.
   │                  │                                │
   │  Embedded/Edge   │          Server/Cloud          │
   │                  │                                │
-  │  NullClaw  678KB │  nanobot ··· NanoClaw          │
-  │  MimiClaw  ~2MB  │  BabyClaw · TinyClaw           │
-  │  Autobot   2MB   │  Hermes ··· AstrBot            │
-  │  PicoClaw  ~8MB  │  TrinityClaw · SupaClaw        │
-  │  ZeptoClaw ~6MB  │  HermitClaw                    │
+  │  MimiClaw  ~1MB  │  nanobot ··· NanoClaw          │
+  │  NullClaw  4-6MB │  BabyClaw · TinyClaw           │
+  │  Autobot  3-10MB │  Hermes ··· AstrBot            │
+  │  ZeptoClaw 7-11MB│  TrinityClaw · SupaClaw        │
+  │  PicoClaw  ~35MB │  HermitClaw                    │
   │                  │                                │
-  │  ZeroClaw  ~9MB  │  MicroClaw · OpenCrabs         │
-  │  FastClaw (Go)   │  NemoClaw (OpenClaw wrapper)   │
-  │                  │  Moltis ···· IronClaw           │
-  │                  │  OpenFang ·· OpenClaw           │
+  │  ZeroClaw 46-82MB│  MicroClaw · OpenCrabs         │
+  │  FastClaw  (Go)  │  Moltis ··· IronClaw           │
+  │                  │  OpenFang ·· OpenClaw          │
   │                  │  DeerFlow · JiuwenSwarm        │
   │                  │  QwenPaw · Octop · CowAgent    │
   │                  │  Agent Zero · Cloudflare OS    │
   │                  │                                │
-  │  ◄── Rust/Zig/C/Go ──►  │  ◄── TS/Python ──►     │
-  │  compile to binary       │  need runtime          │
+  │  ◄─ compiled ─►  │  ◄─ larger Rust, TS, Python ─► │
+  │  single binary   │  often needs a runtime         │
   ├──────────────────┼────────────────────────────────┤
   │  Desktop app     │  goose · OpenHuman · Osaurus   │
   │                  │  LobsterAI · MagenticLite · nod│
   ├──────────────────┼────────────────────────────────┤
   │  Hosts other     │  OpenShell · moltworker        │
-  │  agents          │  (NemoClaw builds on OpenShell)│
+  │  agents          │  NemoClaw (uses OpenShell)     │
   └──────────────────┴────────────────────────────────┘
                      │
   Learning    Static │ ──────────────────► Self-improving
@@ -128,7 +127,7 @@ This guide maps that design space.
                      │  BabyClaw (personality cron)
 ```
 
-**How to read**: Left side = compiled, single-binary agents sorted by size. Right side = runtime-dependent agents. Bottom axis highlights which agents have learning/self-improvement capabilities. The lower bands list desktop apps and the layers that host other agents.
+**How to read**: Left side = small compiled agents, sorted by size. Right side = server-class agents, both runtime-dependent and larger Rust ones. Sizes are unpacked binaries from each project's latest release; a range covers different platforms. The bottom axis highlights agents that learn or improve themselves. The lower bands list desktop apps and the layers that host other agents.
 
 ---
 
@@ -138,13 +137,13 @@ This guide maps that design space.
 
 #### OpenClaw
 
-> **Concept**: The original. A hub-and-spoke gateway that routes messages from 22+ channels through an execution pipeline with retry/fallback logic.
+> **Concept**: The original. One Gateway process connects an assistant to 25+ messaging channels and to native apps on desktop and mobile.
 
-**Architecture**: Large TypeScript monorepo (our source audit measured ~200K LOC in .ts/.js files; community references cite ~500K but this is unverified). Messages enter via the Gateway WebSocket on port 18789. The execution pipeline handles queue policies, retry/fallback, and skill resolution through a priority system (workspace → bundled → plugins). State management and memory indexing are handled internally.
+**Architecture**: A very large TypeScript monorepo: we counted about 4.1M lines of non-test TypeScript in `src/` and `extensions/`. The Gateway listens on port 18789 and is the control plane for sessions, tools, events, and channels. Channels, model providers, and even the agent harness (Claude, Codex, local models) are plugins. When two skills share a name, the workspace copy wins over personal, managed, and bundled ones. Memory is plain Markdown in the workspace. The "Dreaming" consolidation job was removed in December 2026.
 
-**Key Trade-off**: Maximum feature completeness at the cost of complexity. The codebase is large enough that no single person can review it all. The `openclaw doctor --fix` command exists specifically because the system has many failure modes.
+**Key Trade-off**: Maximum feature completeness at the cost of complexity. No single person can review the codebase. Sandboxing is off by default, so tools run on the host for the main session until you enable a backend (Docker, Podman, SSH, or OpenShell).
 
-**When to Choose**: You want a production-ready assistant with native iOS/Android apps, voice wake, live canvas, browser-based onboarding, and the largest community in the ecosystem.
+**When to Choose**: You want the broadest assistant, with native apps for macOS, iOS, Android, Windows, and Linux, and the largest community. Development is run by the OpenClaw Foundation, an independent nonprofit.
 
 `TypeScript` · `MIT` · [openclaw/openclaw](https://github.com/openclaw/openclaw) · ![Stars](https://img.shields.io/github/stars/openclaw/openclaw?style=flat-square)
 
@@ -152,15 +151,15 @@ This guide maps that design space.
 
 #### NemoClaw
 
-> **Concept**: Not an agent — a security harness. Runs OpenClaw inside NVIDIA OpenShell with kernel-level sandboxing and managed NVIDIA inference.
+> **Concept**: Not an agent but a deployment tool. Describe agents in one YAML file, and NemoClaw runs each of them in an NVIDIA OpenShell sandbox.
 
-**Architecture**: NemoClaw is an OpenClaw plugin + CLI orchestrator, not a standalone agent. It creates a Landlock + seccomp + network namespace sandbox via NVIDIA OpenShell, routes inference through NVIDIA Nemotron models (120B/253B/49B/30B), and enforces per-binary network policies (e.g., Claude Code can only POST to `api.anthropic.com/v1/messages`). SSRF protection validates full IPv4/IPv6 CIDR ranges. Sandbox images are pinned by SHA256 digest. No agent loop — that lives in OpenClaw.
+**Architecture**: Rewritten in Rust for v0.1; the earlier OpenClaw-only TypeScript version lives on in the `v0` branch. `nemoclaw plan` previews changes and `nemoclaw apply` makes them, with OpenTofu providers underneath. OpenClaw and Hermes are the documented starting points, and other harnesses include LangChain Deep Agents, Claude, Codex, OpenCode, and Pi. OpenShell enforces Landlock and process limits plus network rules per destination and per binary. Models come from hosted endpoints or from vLLM, Ollama, or llama.cpp services that NemoClaw manages.
 
-**Key Trade-off**: Enterprise-grade kernel isolation at the cost of requiring OpenClaw + NVIDIA OpenShell as prerequisites. Not standalone.
+**Key Trade-off**: Repeatable, reviewable deployments at the cost of moving parts: you depend on OpenShell and a container runtime or Kubernetes. The isolated preset uses Landlock in `best_effort` mode, so it still starts on hosts that cannot enforce it.
 
-**When to Choose**: You run OpenClaw in a regulated or security-sensitive environment and need Landlock/seccomp isolation, fine-grained network egress control, and managed NVIDIA inference. Alpha status — not production-ready per their own docs.
+**When to Choose**: You run OpenClaw, Hermes, or several agents side by side and want sandboxing, egress rules, and model routing kept in version control. It is still alpha: the schema can change between releases, with no state migration.
 
-`TypeScript` · `Apache-2.0` · [NVIDIA/NemoClaw](https://github.com/NVIDIA/NemoClaw) · ![Stars](https://img.shields.io/github/stars/NVIDIA/NemoClaw?style=flat-square)
+`Rust` · `Apache-2.0` · [NVIDIA/NemoClaw](https://github.com/NVIDIA/NemoClaw) · ![Stars](https://img.shields.io/github/stars/NVIDIA/NemoClaw?style=flat-square)
 
 ---
 
@@ -210,27 +209,27 @@ This guide maps that design space.
 
 #### NanoClaw
 
-> **Concept**: Container-sandboxed assistant with a small core. No config files — you fork the source and modify it directly via Claude Code.
+> **Concept**: Every agent session runs in its own container. There is little configuration: you fork the source and have a coding agent change it for you.
 
-**Architecture**: ~20 core TypeScript source files in `src/` (70+ files total including tests and skills). Each chat session gets its own Docker container (or Apple Container on macOS for near-instant startup). Credential handling via OneCLI Agent Vault keeps API keys outside containers. State is filesystem-based IPC (JSON files in `data/ipc/{group}/`). Primarily Claude-based via Agent SDK, but also supports local models via Ollama with an API proxy.
+**Architecture**: One Node.js host process, with about 245 TypeScript files (~40K lines) in `src/`, not counting tests. Host and container talk only through a pair of SQLite files per session, each with a single writer. Channels and alternative runtimes are not in the core; skills such as `/add-slack` or `/add-codex` copy them into your fork. Claude Agent SDK is the default runtime, with Codex, Cursor, and OpenCode as options, and Ollama works through its Anthropic-compatible endpoint. A credential gateway (OneCLI Agent Vault by default) injects API keys outside the container.
 
-**Key Trade-off**: Simplicity and security at the cost of upgradeability. Each fork diverges intentionally — "bespoke, not bloatware."
+**Key Trade-off**: Strong isolation and a codebase shaped to you, at the cost of upgrades: each fork diverges on purpose. The core has also grown well past its early "~20 files" size. Blocking all other outbound traffic is opt-in.
 
-**When to Choose**: You want a small, auditable codebase with strong container isolation, and you're comfortable modifying source code instead of writing config files.
+**When to Choose**: You want container isolation by default and prefer changing code, with a coding agent's help, over writing config files.
 
-`TypeScript` · `MIT` · [qwibitai/nanoclaw](https://github.com/qwibitai/nanoclaw) · ![Stars](https://img.shields.io/github/stars/qwibitai/nanoclaw?style=flat-square)
+`TypeScript` · `MIT` · [nanocoai/nanoclaw](https://github.com/nanocoai/nanoclaw) · ![Stars](https://img.shields.io/github/stars/nanocoai/nanoclaw?style=flat-square)
 
 ---
 
 #### nanobot
 
-> **Concept**: 99% of OpenClaw's functionality in ~4,000 lines of Python. Academic-backed (HKU Data Intelligence Lab).
+> **Concept**: A self-hosted Python agent workspace from HKU's Data Intelligence Lab. It began as a ~4,000-line agent and is now a full product with web, terminal, and chat interfaces.
 
-**Architecture**: `nanobot/` is a Python package with 18+ subdirectories (agent, channels, providers, skills, security, etc. — 97+ Python files total). The project claims "~4K core LOC" but this counts only the agent loop subset (verified via `core_agent_lines.sh`, which explicitly excludes commands, providers, security, and templates). End-to-end streaming with Anthropic prompt caching. "Dream" two-stage memory separates live conversation from consolidated long-term knowledge.
+**Architecture**: One Python gateway serves the WebUI, the terminal UI, and 18 channel packages. The `nanobot/` package holds about 520 Python files (~141K lines) without tests, and the old "4K core lines" script is gone. "Dream" is a periodic job that reviews summarized conversations and updates long-term memory. The exec tool can be sandboxed with bubblewrap on Linux or Seatbelt on macOS.
 
-**Key Trade-off**: Small core agent loop at the cost of a larger surrounding codebase. The "4K LOC" claim refers to the auditable core, not the full project.
+**Key Trade-off**: A polished interface and wide channel support at the cost of the small, readable core that made it famous. The exec sandbox is opt-in.
 
-**When to Choose**: You want a Python-native agent that's small enough to read in an afternoon, with strong multi-channel support (12+ including Chinese platforms) and academic rigor.
+**When to Choose**: You want a Python agent with a good browser UI and both Western and Chinese channels (DingTalk, Feishu, QQ, WeChat, WeCom), and no longer need to read all of it.
 
 `Python` · `MIT` · [HKUDS/nanobot](https://github.com/HKUDS/nanobot) · ![Stars](https://img.shields.io/github/stars/HKUDS/nanobot?style=flat-square)
 
@@ -254,13 +253,13 @@ This guide maps that design space.
 
 #### ZeroClaw
 
-> **Concept**: Seven Rust traits define the entire system. Swap any component via config. Deploys from ESP32 firmware to cloud.
+> **Concept**: A single Rust binary where providers, channels, tools, memory, and hardware are all traits. Cargo features decide what is compiled in, and TOML decides what is used.
 
-**Architecture**: Core systems are defined as Rust traits (providers, channels, tools, memory, tunnels, peripherals). Everything is compile-time polymorphism — zero runtime overhead. Config-driven component swapping means you choose which implementations to use via TOML, not code changes. Secrets are encrypted at rest. 129+ security tests in CI.
+**Architecture**: About 30 crates around a small kernel, with the shared traits in `zeroclaw-api`. The README lists 30+ channels and about 20 model providers with fallback and routing. An SOP engine runs event-triggered procedures with approval gates. Boards such as ESP32, STM32, and Arduino act as peripherals: they run small firmware that the host controls over serial, while the agent itself runs on the host. Default autonomy is `supervised`, so medium-risk actions need approval and high-risk ones are blocked.
 
-**Key Trade-off**: Rust's compile-time guarantees and zero overhead at the cost of contributor accessibility. You need to know Rust to extend it.
+**Key Trade-off**: Breadth and safe defaults at the cost of size. The v0.9.1 binary is 46MB on Apple silicon and 82MB on x86-64 Linux, far from the 8.8MB of early releases. If no OS sandbox is available, `auto` mode falls back to none.
 
-**When to Choose**: You want the widest deployment range (ESP32 to cloud) with the smallest footprint (<5MB RAM, <10ms startup, 8.8MB binary) and don't mind Rust.
+**When to Choose**: You want one Rust service with many channels, hardware control, and approval rules, and can build a trimmed version if size matters.
 
 `Rust` · `MIT/Apache-2.0` · [zeroclaw-labs/zeroclaw](https://github.com/zeroclaw-labs/zeroclaw) · ![Stars](https://img.shields.io/github/stars/zeroclaw-labs/zeroclaw?style=flat-square)
 
@@ -268,13 +267,13 @@ This guide maps that design space.
 
 #### IronClaw
 
-> **Concept**: Privacy-first. Credentials never enter guest WASM memory. Every request and response is scanned for leaks.
+> **Concept**: Privacy-first. Untrusted tools run in WebAssembly and never see credentials. Requests and responses are scanned for leaks.
 
-**Architecture**: WASM sandbox pipeline: WASM → Allowlist → Leak Scan → Credential → Execute → Leak Scan → WASM. A dedicated safety layer handles prompt injection defense. The trait system extends ZeroClaw's model with additional capabilities (database, embedding, network policy). WASM capabilities control resource access.
+**Architecture**: A Rust reimplementation inspired by OpenClaw. The original engine has been deleted and replaced by "Reborn", ten families of crates in which every side effect must pass through a kernel boundary that holds authority and recovery. WASM tool calls go through an allowlist, a leak scan, credential injection, execution, and a second leak scan. Secrets are encrypted with AES-256-GCM. Longer jobs can run in Docker workers with per-job tokens.
 
-**Key Trade-off**: Maximum security at the cost of performance overhead from WASM sandboxing and double leak scanning.
+**Key Trade-off**: Strict isolation at the cost of overhead and reach: Telegram and Slack are the packaged chat channels, next to the web UI, terminal, and webhooks.
 
-**When to Choose**: You handle sensitive data and need WASM-level isolation with credential boundary enforcement. Backed by NEAR AI.
+**When to Choose**: You handle sensitive data and want credentials kept away from tools by design. Backed by NEAR AI.
 
 `Rust` · `MIT/Apache-2.0` · [nearai/ironclaw](https://github.com/nearai/ironclaw) · ![Stars](https://img.shields.io/github/stars/nearai/ironclaw?style=flat-square)
 
@@ -282,13 +281,13 @@ This guide maps that design space.
 
 #### OpenFang
 
-> **Concept**: An "Agent OS" with 7 bundled autonomous "Hands" that run 24/7 without human prompting.
+> **Concept**: **Archived upstream.** An "Agent OS" whose bundled "Hands" are autonomous agents that run on schedules without prompting.
 
-**Architecture**: 14 Rust crates: kernel, runtime, api, channels, memory, types, skills, hands, extensions, wire, cli, desktop, migrate, xtask. The 7 bundled Hands (Clip, Lead, Collector, Predictor, Researcher, Twitter, Browser) are always-on autonomous agents — they don't wait for user messages. Custom OFP P2P protocol with HMAC-SHA256 mutual authentication. WASM dual-metered sandbox with Merkle hash-chain auditing and taint tracking.
+**Architecture**: 14 Rust crates. Nine Hands are bundled in the source (the README still says seven): Clip, Lead, Collector, Predictor, Researcher, Twitter, Browser, Trading, and Infisical Sync. The project also documents a P2P protocol with mutual authentication, a metered WASM sandbox, a hash-chained audit log, and taint tracking.
 
-**Key Trade-off**: Large scope in the Rust ecosystem (project claims 137K LOC, 40 channel adapters, 26-27 providers — upstream sources vary) at the cost of complexity approaching OpenClaw.
+**Key Trade-off**: Large scope (the project claims 137K lines, 40 channel adapters, and 27 providers) with no maintenance behind it. The last release is v0.6.9 from May 2026, and the repository is read-only, so security fixes have stopped.
 
-**When to Choose**: You want autonomous agents that work proactively (not just reactively) with serious security (16 discrete security systems) and a Tauri desktop app.
+**When to Choose**: You want to study a proactive, schedule-driven design or plan to maintain your own fork. Do not pick it for a new deployment.
 
 `Rust` · `MIT/Apache-2.0` · [RightNow-AI/openfang](https://github.com/RightNow-AI/openfang) · ![Stars](https://img.shields.io/github/stars/RightNow-AI/openfang?style=flat-square)
 
@@ -296,13 +295,13 @@ This guide maps that design space.
 
 #### Moltis
 
-> **Concept**: ~46 modular crates (per project README). Designed for auditability — the agent loop fits in ~5,000 LOC.
+> **Concept**: A persistent personal agent server in one Rust binary, split into many crates so that each part can be audited on its own.
 
-**Architecture**: Gateway pattern: User → Moltis → LLM providers via Axum HTTP/WS. Hybrid memory combines SQLite FTS with vector embeddings for cross-session recall. XChaCha20-Poly1305 encryption with Argon2id key derivation. voice support (multiple TTS and STT providers). Session branching from checkpoints. Signed releases via Sigstore keyless signing. Note: the project sets `#[deny(unsafe_code)]` at workspace level but uses `#[allow(unsafe_code)]` in specific crates for FFI/WASM interop — a common Rust pattern, but worth noting if "zero unsafe" is a deciding factor for you.
+**Architecture**: The repository now holds 76 crates (the README says 59). The agent runner and model interface fit in about 7,500 lines, per the README. Commands run in Docker, Podman, or Apple Container sandboxes with per-session isolation. Memory combines SQLite full-text search with vectors, and the vault uses XChaCha20-Poly1305 with Argon2id. It includes voice (8 text-to-speech and 7 speech-to-text providers), desktop, iOS, and Android clients, and can drive external agents over ACP. `unsafe` code is denied workspace-wide, with exceptions in crates such as the Swift bridge, tools, and local model wrappers.
 
-**Key Trade-off**: Security and auditability at the cost of a large binary (44MB per the project's own README — includes web UI + voice engine).
+**Key Trade-off**: Security and auditability at the cost of size: the Linux x86-64 binary in the October 2026 release is 186MB unpacked.
 
-**When to Choose**: You want Rust's safety guarantees with voice support and a compact, reviewable agent loop.
+**When to Choose**: You want Rust's safety guarantees with voice, native clients, and a reviewable agent loop.
 
 `Rust` · `MIT` · [moltis-org/moltis](https://github.com/moltis-org/moltis) · ![Stars](https://img.shields.io/github/stars/moltis-org/moltis?style=flat-square)
 
@@ -310,11 +309,11 @@ This guide maps that design space.
 
 #### ZeptoClaw
 
-> **Concept**: 9-layer security all active by default, zero configuration needed. ~6MB binary, ~6MB RAM per workspace.
+> **Concept**: Nine security layers, all on by default with no configuration. The README cites a ~6MB binary and ~6MB of RAM per tenant.
 
 **Architecture**: MessageBus routes from Channels → Agent Loop → Provider Stack. 9 security layers all active by default: (1) Sandbox (6 runtime options), (2) Prompt Injection Detection, (3) Secret Leak Scanner, (4) Policy Engine, (5) Input Validator, (6) Shell Blocklist, (7) SSRF Prevention, (8) Chain Alerting (detects dangerous sequences like write→execute), (9) Tool Approval Gate.
 
-**Key Trade-off**: Security-by-default (9 layers, not 7 as some sources claim) at the cost of flexibility. Multi-tenant capable (hundreds of workspaces at ~6MB each) but opinionated about what's allowed.
+**Key Trade-off**: Security by default at the cost of flexibility. It is built for hundreds of tenants on one VPS but is opinionated about what is allowed. The v0.9.2 release binaries are 7-11MB depending on platform. It supports 18 providers and 10 built-in channels.
 
 **When to Choose**: You're hosting agents for multiple users and need strong default security without per-tenant configuration.
 
@@ -324,11 +323,11 @@ This guide maps that design space.
 
 #### OpenCrabs
 
-> **Concept**: Self-modifying agent. Edits its own source code, rebuilds, and hot-restarts via `exec()`.
+> **Concept**: A self-modifying agent. It can edit its own source, build, test, and hot-restart via `exec()`.
 
-**Architecture**: Brain system with live-editable files (SOUL, IDENTITY, USER, AGENTS, TOOLS, MEMORY) that can be modified between turns. `/rebuild` clones source to `~/.opencrabs/source/`, builds, and `exec()` replaces the running process. Local embeddings via embeddinggemma-300M (768-dim, no external API). `zeroize` crate clears API keys from RAM. A2A Protocol (Agent-to-Agent) via JSON-RPC 2.0.
+**Architecture**: One Rust codebase produces a terminal app and, since v0.6, a desktop app. Brain files (SOUL, IDENTITY, USER, AGENTS, TOOLS, MEMORY) can be edited while it runs. An experimental self-improvement loop records tool results and corrections, then edits brain files without asking. `/evolve` installs verified release binaries, and auto-update is on by default. Search combines FTS5 with local embeddinggemma-300M vectors. `zeroize` clears API keys from RAM, and agents can talk to each other over the A2A protocol.
 
-**Key Trade-off**: True self-modification at the cost of stability. An agent that rewrites itself can break itself.
+**Key Trade-off**: True self-modification at the cost of stability and oversight. Tools run without confirmation by default (`approval_policy = "auto-always"`), so channel allowlists are the main access boundary. Release binaries are over 100MB.
 
 **When to Choose**: You want an agent that learns by modifying its own code and tools, with a tmux-style TUI for parallel sessions.
 
@@ -338,13 +337,13 @@ This guide maps that design space.
 
 #### MicroClaw
 
-> **Concept**: Rust agent with 16 channel adapters (per source audit: Telegram, Discord, Slack, Feishu/Lark, IRC, Web, Matrix, DingTalk, Email, iMessage, Nostr, QQ, Signal, WeChat, WhatsApp, ACP).
+> **Concept**: One Rust agent engine offered in two forms: an always-on server and an embeddable SDK crate.
 
-**Architecture**: Unified agent loop rewritten in Rust. Built-in document processing (PDF, DOCX, XLSX, PPTX). ACP (Agent Client Protocol) for stdio server mode. MCP support included. `microclaw doctor` for diagnostics and `microclaw upgrade` for self-update.
+**Architecture**: Sessions, tool steps, and outgoing messages are stored in SQLite, so work resumes after a restart. If a write was interrupted, recovery stops and asks you to verify instead of repeating it. Shell commands are sandboxed by default (Seatbelt, bubblewrap/Landlock, or Docker). Memory can use SQLite or Postgres with pgvector. It also supports skills, plugins, hooks, MCP, A2A, and ACP.
 
-**Key Trade-off**: Channel breadth at the cost of maturity. Supports Telegram, Discord, Slack, Feishu/Lark, IRC, Web, Matrix, and more — but the project is pre-v1.0 (v0.1.x).
+**Key Trade-off**: Durability and embedding at the cost of channel breadth. Early versions had 16 adapters. Since v1.0 the project has cut native channels to Telegram, Discord, and Slack, plus the web UI and a generic webhook. Feishu, WeChat, IRC, and others now need your own bridge.
 
-**When to Choose**: You need a Rust agent with Feishu/Lark and Chinese platform support alongside Western channels, and don't mind early-stage software.
+**When to Choose**: You want to embed an agent in a Rust application, or need long-running work that survives restarts. Use the `stable` branch in production.
 
 `Rust` · `MIT` · [microclaw/microclaw](https://github.com/microclaw/microclaw) · ![Stars](https://img.shields.io/github/stars/microclaw/microclaw?style=flat-square)
 
@@ -354,11 +353,11 @@ This guide maps that design space.
 
 #### NullClaw
 
-> **Concept**: 678KB binary. 50+ providers, 19 channels, 35+ tools — all under 1MB of RAM. Boots in <2ms.
+> **Concept**: A very small agent written in Zig: 50+ providers, 19 channels, and 35+ tools in one static binary.
 
 **Architecture**: Zig with manual vtable interfaces (function pointer tables — no compiler-generated trait object overhead). `comptime` metaprogramming avoids proc macro / codegen bloat. SQLite hybrid: vector BLOBs + FTS5 + BM25. Cross-compiles to ARM, x86, RISC-V from a single `build.zig`. Tiered sandbox auto-detection: Landlock → Firejail → Bubblewrap → Docker.
 
-**Key Trade-off**: Extreme minimalism at the cost of ecosystem maturity. Zig has a smaller community than Rust or Go.
+**Key Trade-off**: Extreme minimalism at the cost of ecosystem maturity. The README's 678KB, ~1MB RAM figures come from a February 2026 benchmark of a size-optimized build. The v2026.5.29 release binaries are 4-6MB.
 
 **When to Choose**: You want an extremely small agent binary that can run from Raspberry Pi GPIO control to VPS deployment.
 
@@ -368,11 +367,11 @@ This guide maps that design space.
 
 #### PicoClaw
 
-> **Concept**: Go single binary that runs on $10 hardware. Cross-compiles to RISC-V, ARM, MIPS, x86.
+> **Concept**: A Go single binary from hardware maker Sipeed, aimed at $10 boards. Cross-compiles to RISC-V, ARM, MIPS, and x86.
 
-**Architecture**: `cmd/` + `pkg/` + `config/` + `web/` structure. Provider abstraction across 30+ LLM backends. Native MCP integration. Reference target: LicheeRV-Nano ($9.90, 0.8GHz single-core). 95% of core code was AI-generated (inspired by nanobot's architecture, but rebuilt from scratch in Go).
+**Architecture**: Providers (30+) and channels (19) sit behind Go interfaces, with native MCP support and rule-based routing that sends simple queries to cheaper models. Two newer features are opt-in: child-process isolation (bubblewrap on Linux, restricted tokens on Windows) and self-evolution, which drafts skills from past turns. The reference board is the LicheeRV-Nano. The project says 95% of the core code was written by an agent.
 
-**Key Trade-off**: Hardware accessibility at the cost of feature depth. Go's simplicity enables $10 deployment but limits advanced patterns available in Rust.
+**Key Trade-off**: Hardware reach at the cost of maturity. The README admits recent builds may use 10-20MB of RAM instead of under 10MB, and the v0.3.1 binary is about 35MB. It also advises against production use before v1.0.
 
 **When to Choose**: You want an agent on cheap hardware (old Android phones via Termux, RISC-V boards, RPi) and Go is your language.
 
@@ -384,7 +383,7 @@ This guide maps that design space.
 
 > **Concept**: C on ESP32-S3 with FreeRTOS. No Linux, no Node.js, no shell. Runs on USB power.
 
-**Architecture**: Dual-core: Core 0 handles I/O (WiFi, Telegram, WebSocket, serial), Core 1 runs the agent loop exclusively (pinned via `xTaskCreatePinnedToCore`). 16MB flash, 8MB PSRAM. ReAct agent loop with up to 10 iterations per turn (4 parallel tool calls per LLM response).
+**Architecture**: Core 0 handles I/O (Wi-Fi, Telegram, Feishu, serial) and core 1 runs the agent loop, pinned via `xTaskCreatePinnedToCore`. The target is an ESP32-S3 with 16MB flash and 8MB PSRAM. The loop allows up to 24 tool iterations per turn and 4 tool calls per response. Skills can include Lua scripts that run on the chip. Memory is ranked against each query to fit a small byte budget. Models are remote: Anthropic, OpenAI, or Gemini.
 
 **Key Trade-off**: Lowest possible power and cost ($5-10 board, ~0.5W) at the cost of limited compute and channels.
 
@@ -398,13 +397,13 @@ This guide maps that design space.
 
 #### Hermes Agent
 
-> **Concept**: The only agent with a closed learning loop. Complex tasks automatically become reusable skills that improve during subsequent use.
+> **Concept**: Built around a closed learning loop. Complex tasks become reusable skills that improve as they are used.
 
-**Architecture**: Synchronous `AIAgent` class runs: build prompt → call LLM → dispatch tools → append results → loop (max 90 iterations). The learning loop: complex tasks trigger auto skill creation → skills stored as agentskills.io documents → skills self-modify on subsequent use → Honcho dialectic user modeling builds understanding of the user across sessions. 6 terminal backends: local, Docker, SSH, Modal (serverless), Daytona (cloud workspace), Singularity (HPC). MCP first-class with OAuth and sampling support.
+**Architecture**: The `AIAgent` loop builds a prompt, calls the model, dispatches tools, and repeats, with no iteration limit by default. After complex tasks it writes skills in the agentskills.io format and revises them on later use. Past sessions are searchable with FTS5, and user modeling is available through a Honcho plugin. There are 21 messaging platform plugins and more than 30 model providers. Six terminal backends are built in: local, Docker, SSH, Modal, Daytona, and Vercel Sandbox. Singularity is available as a plugin.
 
-**Key Trade-off**: Learning and flexibility at the cost of polish. No native apps, no GUI — CLI/TUI + messaging platforms only. Multiple LLM providers (Anthropic, OpenAI, Google, xAI, DeepSeek, Kimi, MiniMax, plus OpenRouter for 200+ models) with live `/model` swap (no restart).
+**Key Trade-off**: Learning and flexibility at the cost of containment. Commands run on the host by default, and the project's own security policy says only OS-level isolation counts as a boundary, not the approval prompts.
 
-**When to Choose**: You want an agent that gets better over time, runs anywhere (laptop to $5 VPS to HPC cluster), and you value model freedom over GUI polish. Also: if you're training your own models (Atropos RL pipeline).
+**When to Choose**: You want an agent that improves with use and follows you from laptop to server to phone. Hermes now has desktop and mobile apps, and it can export trajectories for training your own models.
 
 `Python` · `MIT` · [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) · ![Stars](https://img.shields.io/github/stars/NousResearch/hermes-agent?style=flat-square)
 
@@ -456,13 +455,13 @@ This guide maps that design space.
 
 #### AstrBot
 
-> **Concept**: 14+ IM platforms, large plugin marketplace, desktop app. Pre-dates the Claw ecosystem (originally QQChannelChatGPT, created Dec 2022) — the most mature codebase listed here.
+> **Concept**: A chatbot platform for IM apps with 18 platform adapters and a large plugin marketplace. It predates the Claw ecosystem (it started as QQChannelChatGPT in December 2022).
 
-**Architecture**: Event bus + message pipeline (3 major refactors since 2022). Plugin marketplace (project claims 1,000+ community plugins). Automatic context compression. Desktop edition (AstrBot-desktop) for Linux/macOS. Monaco Editor in WebUI.
+**Architecture**: An event bus feeds a message pipeline. The project claims 3,000+ plugins. The agent can run shell and Python code either locally, where AstrBot tries to apply OS isolation such as Seatbelt, or in a third-party sandbox. That isolation does not cover plugins or MCP servers. Desktop and launcher editions live in separate repositories.
 
-**Key Trade-off**: Maximum platform coverage and plugin ecosystem at the cost of AGPL-3.0 licensing (most restrictive in the ecosystem — commercial use requires open-sourcing).
+**Key Trade-off**: Wide platform coverage and a deep plugin ecosystem at the cost of AGPL-3.0 licensing: if you offer a modified version over a network, you must share its source.
 
-**When to Choose**: You need broad IM platform coverage (especially Chinese platforms: QQ, WeChat Work, Feishu, DingTalk) with a mature plugin ecosystem. Note: some listed platforms like WhatsApp are marked "Coming Soon." Be aware of the AGPL license.
+**When to Choose**: You need broad IM coverage, especially Chinese platforms (QQ, WeChat, WeCom, Feishu, DingTalk). WhatsApp is still marked "Coming Soon".
 
 `Python` · `AGPL-3.0` · [AstrBotDevs/AstrBot](https://github.com/AstrBotDevs/AstrBot) · ![Stars](https://img.shields.io/github/stars/AstrBotDevs/AstrBot?style=flat-square)
 
@@ -472,7 +471,7 @@ This guide maps that design space.
 
 > **Concept**: "Nervous system" architecture with dynamic skill generation — the agent writes its own new tools, validated by AST parsing.
 
-**Architecture**: Central `app.py` coordinates 29 read-only core skills and a dynamic skills directory where the agent generates new tools at runtime with AST validation. Can attach to existing Chrome sessions via CDP — accesses your logged-in accounts directly (no API keys needed). Deep Google ecosystem integration (Calendar, Gmail, Drive, Maps). ChromaDB vector storage + JSONL logs.
+**Architecture**: A central `app.py` (about 6,900 lines) coordinates 37 read-only core skills and a writable folder where the agent adds its own, checked by AST parsing and a module ban list. It can attach to your logged-in Chrome over CDP, so it can act in your accounts without API keys. It integrates with Google Calendar, Gmail, Drive, and Maps, connects to MCP servers, and can check in on its own through a 15-minute heartbeat. Models are routed through LiteLLM. Memory uses ChromaDB plus JSONL logs.
 
 **Key Trade-off**: Maximum capability (the agent creates its own tools + uses your browser sessions) at the cost of significant security surface. The README warns: local use only.
 
@@ -628,7 +627,7 @@ This guide maps that design space.
 
 #### ClawDroid
 
-> **Concept**: Native Android APK with an embedded Go backend. The entire agent runs on-device — no server needed.
+> **Concept**: A native Android APK with an embedded Go backend, forked from PicoClaw. The entire agent runs on-device, with no server needed.
 
 **Architecture**: Kotlin/Jetpack Compose frontend + Go backend compiled as a native library inside the APK. Local WebSocket at `ws://127.0.0.1:18793`. 40+ tools organized by category (alarm, calendar, contacts, communication, media, navigation, device control, settings, web). Accessibility service for device automation.
 
@@ -658,11 +657,11 @@ This guide maps that design space.
 
 #### Autobot
 
-> **Concept**: Crystal language — Ruby syntax, C performance. 2MB binary, 5MB RAM, <20ms startup. Kernel-enforced sandboxing.
+> **Concept**: Written in Crystal, which pairs Ruby-like syntax with compiled speed. The README cites a 3MB binary, ~5MB of RAM, and startup under 20ms. Commands run in a kernel-enforced sandbox.
 
-**Architecture**: 98.9% Crystal. Kernel-enforced sandboxing via Docker/bubblewrap mount namespaces (not application-level path checks). Cron jobs fire by publishing `InboundMessage` to the event bus with `channel: "system"` — a cron job is literally just a message, triggering a full agent turn. JSONL session management with memory consolidation at 50-message threshold.
+**Architecture**: Commands run inside Docker or bubblewrap mount namespaces, so files outside the workspace do not exist for the agent. A cron job publishes an `InboundMessage` to the event bus with `channel: "system"`, which triggers a full agent turn. Sessions are JSONL, with memory consolidation at a 50-message window. Channels are Telegram, Slack, WhatsApp, and Zulip.
 
-**Key Trade-off**: Best resource efficiency in the ecosystem at the cost of Crystal's small community. Finding contributors is hard.
+**Key Trade-off**: Low resource use at the cost of Crystal's small community, which makes contributors hard to find. The v0.9.1 binary is about 3MB on macOS but 9-10MB on Linux.
 
 **When to Choose**: You want to run dozens of isolated bot instances on a single machine, and you appreciate Ruby-like syntax with C-like performance.
 
@@ -672,15 +671,15 @@ This guide maps that design space.
 
 #### FastClaw
 
-> **Concept**: Go single binary with zero dependencies. Built-in Telegram/Discord/Slack, embedded web dashboard, concurrent tool execution via goroutines.
+> **Concept**: An "agent factory" in one Go binary. It hosts many agents for many users, each with its own personality, memory, skills, and channels.
 
-**Architecture**: Full ReAct agent loop in `internal/agent/loop.go` (~836 lines). Gateway orchestrates multi-agent teams with pub/sub message bus. 13 built-in tools (exec, file I/O, web fetch/search, memory search, cron, subagent spawn). Plugin system via JSON-RPC 2.0 subprocesses. MCP support (stdio + HTTP). 2 native LLM providers: OpenAI-compatible (covers OpenAI, DeepSeek, Gemini, Groq, Ollama, OpenRouter) + Anthropic Messages API. Dual-layer memory: MEMORY.md (LLM-updated persistent facts) + FTS5 searchable conversation logs. Skills learner auto-extracts patterns after N tool calls. Loop detection via SHA256 hash of consecutive arguments.
+**Architecture**: The agent loop in `internal/agent/loop.go` has grown to about 4,500 lines. Everything except skill folders lives in a database: SQLite by default, or Postgres with Redis for several replicas. Bots connect to nine chat services, including Telegram, Slack, WhatsApp, WeChat, and Feishu. Code can run in Docker, E2B, or BoxLite sandboxes. A learner turns tasks with several tool calls into skills, and plugins run as JSON-RPC subprocesses. It exposes an OpenAI-compatible API for use as a backend.
 
-**Key Trade-off**: Go simplicity and zero-dependency deployment at the cost of a smaller community and permissive-by-default security (opt-in Docker sandbox, no kernel-level isolation). OpenClaw plugin bridge available.
+**Key Trade-off**: Easy multi-user hosting at the cost of an open license. FastClaw uses its own Community License: Apache-2.0 plus terms that require a commercial license to host it for other organizations or to remove its branding. On self-hosted installs, commands run on the host unless you enforce the sandbox.
 
-**When to Choose**: You want a single-binary agent that deploys anywhere without Node.js/Python, with built-in channels, web dashboard, and Go's concurrency model for parallel tool execution.
+**When to Choose**: You want to give agents to your own team or product users from a single binary, and the license terms fit your use.
 
-`Go` · `MIT` · [fastclaw-ai/fastclaw](https://github.com/fastclaw-ai/fastclaw) · ![Stars](https://img.shields.io/github/stars/fastclaw-ai/fastclaw?style=flat-square)
+`Go` · `FastClaw Community License` · [fastclaw-ai/fastclaw](https://github.com/fastclaw-ai/fastclaw) · ![Stars](https://img.shields.io/github/stars/fastclaw-ai/fastclaw?style=flat-square)
 
 ---
 
@@ -721,14 +720,14 @@ This guide maps that design space.
 | Approach | Frameworks | How It Works |
 |---|---|---|
 | **WASM Sandbox** | IronClaw, OpenFang | Tools run in sandboxed WASM — credentials injected at host/guest boundary |
-| **Kernel Sandbox (Landlock+seccomp)** | NemoClaw (for OpenClaw), OpenShell (any agent) | Landlock LSM + seccomp + network namespaces via NVIDIA OpenShell. Per-binary network policies |
-| **Container Isolation** | NanoClaw, Moltis, Agent Zero, nod, moltworker | Per-session Docker/Apple Container. NanoClaw's OneCLI Agent Vault keeps keys outside containers. Agent Zero, nod, and moltworker isolate one shared workspace rather than each session |
+| **Kernel Sandbox (Landlock+seccomp)** | NemoClaw (OpenClaw, Hermes, and others), OpenShell (any agent) | Landlock LSM + seccomp + network namespaces via NVIDIA OpenShell. Per-binary network policies |
+| **Container Isolation** | NanoClaw, Moltis, Agent Zero, nod, moltworker | Per-session containers on NanoClaw (Docker) and Moltis (Docker, Podman, or Apple Container). NanoClaw's credential gateway keeps keys outside containers. Agent Zero, nod, and moltworker isolate one shared workspace rather than each session |
 | **Multi-layer (default-on)** | ZeptoClaw, NullClaw | ZeptoClaw: 6 sandbox options + 9 security layers. NullClaw: tiered auto-detection (Landlock → Firejail → Bubblewrap → Docker) |
 | **Kernel Enforcement** | Autobot | Mount namespaces via bubblewrap (OS-level, not application-level) |
-| **Command Approval** | OpenClaw, Hermes, OpenCrabs, goose, LobsterAI | Allowlists and user approval gates. Hermes adds SSRF protection + OSV malware scanning. goose approves automatically by default |
+| **Command Approval** | OpenClaw, Hermes, ZeroClaw, OpenCrabs, goose, LobsterAI | Allowlists and user approval gates. ZeroClaw asks for medium-risk actions and blocks high-risk ones. Hermes adds SSRF protection + OSV malware scanning. goose and OpenCrabs approve automatically by default |
 | **Process Isolation** | TinyClaw | Each messaging channel runs as a forked child process |
 | **Hardware Isolation** | MimiClaw | FreeRTOS on dedicated microcontroller — no shared OS |
-| **Platform sandbox (Seatbelt / bubblewrap / Landlock)** | QwenPaw, OpenHuman, CowAgent, JiuwenSwarm | OS-level limits on shell commands. Opt-in on CowAgent; off in the JiuwenSwarm config template we read |
+| **Platform sandbox (Seatbelt / bubblewrap / Landlock)** | MicroClaw, ZeroClaw, QwenPaw, OpenHuman, AstrBot, nanobot, PicoClaw, CowAgent, JiuwenSwarm | OS-level limits on shell commands. On by default in MicroClaw. ZeroClaw and AstrBot use whatever the host offers, possibly nothing. Opt-in on nanobot, PicoClaw, and CowAgent; off in the JiuwenSwarm config template we read |
 | **Virtual Machine** | MagenticLite, Osaurus | Code runs in a separate Linux VM: QEMU (Quicksand) or Apple Containerization |
 | **Server-side authorization** | Cloudflare OS, nod | Every external action passes a policy layer outside the model. Cloudflare OS simulates and queues approvals; nod must match the action to the user's own words |
 
@@ -736,21 +735,21 @@ This guide maps that design space.
 
 | Channels | Frameworks |
 |---|---|
-| **40+** | OpenFang |
-| **22+** | OpenClaw |
-| **14-29** | AstrBot, MicroClaw, NullClaw, Hermes Agent, PicoClaw, ZeroClaw (29 per source audit), QwenPaw (18), OpenHuman (14) |
-| **5-13** | nanobot, ZeptoClaw, Moltis, OpenCrabs, NanoClaw, ClawDroid, DroidClaw, FastClaw, CowAgent, Octop (12), DeerFlow (9), JiuwenSwarm (9), LobsterAI (8), Osaurus (7) |
-| **1-4** | SupaClaw, Autobot, TinyClaw, BabyClaw, MimiClaw (Telegram + WebSocket), nod (Telegram + WhatsApp), goose (Telegram) |
+| **40+** | OpenFang (archived) |
+| **25+** | OpenClaw, ZeroClaw (30+ per its README) |
+| **14-29** | Hermes Agent (21), PicoClaw (19), NanoClaw (19), NullClaw (19), AstrBot (18), nanobot (18), QwenPaw (18), OpenHuman (14) |
+| **5-13** | Octop (12), ZeptoClaw (10), FastClaw (9), DeerFlow (9), JiuwenSwarm (9), LobsterAI (8), Moltis (8), Osaurus (7), ClawDroid (6), OpenCrabs (5), MicroClaw (5), CowAgent |
+| **1-4** | Autobot (4), SupaClaw (4), TinyClaw (3), MimiClaw (Telegram, Feishu, WebSocket), IronClaw (Telegram, Slack), nod (Telegram, WhatsApp), BabyClaw, TrinityClaw, goose (Telegram) |
 
 ### LLM Provider Strategy
 
 | Strategy | Frameworks | How |
 |---|---|---|
-| **Provider-agnostic (20+)** | Hermes Agent | Native SDKs for 20+ providers, live `/model` swap, no restart |
-| **Native multi-provider** | ZeroClaw (17+ real impls), NullClaw (40-50 distinct services), PicoClaw (30+) | Direct provider integrations with config-driven selection |
-| **Mixed native + compatible** | ZeptoClaw (repo claims vary: 9-16), OpenFang (26-27), AstrBot (10+) | Core providers native, rest via OpenAI-compatible API |
-| **Multi-provider with fallback** | OpenCrabs | Priority order: Anthropic → OpenAI → GitHub → Gemini → OpenRouter → others |
-| **Claude-primary + compatible** | NanoClaw | Claude Agent SDK primary, but supports Ollama, Together AI, Fireworks, and any Anthropic-compatible endpoint |
+| **Provider-agnostic (30+)** | Hermes Agent | More than 30 provider plugins, live `/model` swap, no restart |
+| **Native multi-provider** | ZeroClaw (about 20), NullClaw (50+), PicoClaw (30+) | Direct provider integrations with config-driven selection |
+| **Mixed native + compatible** | ZeptoClaw (18), OpenFang (27), AstrBot (10+), MicroClaw | Core providers native, rest via OpenAI-compatible API |
+| **Multi-provider with fallback** | OpenCrabs | A fallback chain you define in config; any configured provider can be in it |
+| **Claude-primary + compatible** | NanoClaw | Claude Agent SDK by default. Codex, Cursor, and OpenCode are optional runtimes, and Ollama works through its Anthropic-compatible endpoint |
 | **LiteLLM abstraction** | TrinityClaw, Agent Zero | Python LiteLLM for multi-provider routing |
 | **Vercel AI SDK** | SupaClaw | TypeScript multi-provider via Vercel |
 | **Built-in local models** | Osaurus (MLX), goose (in-process), QwenPaw (own QwenPaw-Flash models) | Inference runs inside or alongside the app; cloud providers are optional |
@@ -764,9 +763,9 @@ This guide maps that design space.
 | **Self-modification** | OpenCrabs | Agent edits own source, rebuilds, hot-restarts |
 | **Dynamic skill generation** | TrinityClaw | Agent writes new tools, validated by AST |
 | **Personality evolution** | BabyClaw, HermitClaw | Cron rewrites identity; hierarchical reflection |
-| **Dream/consolidation** | OpenClaw, nanobot | Grounded REM backfill; 2-stage Dream memory |
+| **Dream/consolidation** | nanobot | A periodic job reviews summarized conversations and updates long-term memory. OpenClaw removed its similar feature in December 2026 |
 | **Vector + FTS hybrid** | NullClaw, Moltis, OpenCrabs | SQLite FTS5 + vector embeddings |
-| **Evidence-based skill updates** | CowAgent, JiuwenSwarm, nod | Skills or saved steps are revised from real task results. CowAgent snapshots first, so changes can be undone |
+| **Evidence-based skill updates** | CowAgent, JiuwenSwarm, nod, PicoClaw (opt-in) | Skills or saved steps are revised from real task results. CowAgent snapshots first, so changes can be undone |
 | **Markdown knowledge base** | QwenPaw, CowAgent | Conversations are distilled into linked, human-editable Markdown |
 | **Static skills** | All others | Skills created by humans, executed by agent |
 
@@ -775,17 +774,17 @@ This guide maps that design space.
 | Target | Frameworks |
 |---|---|
 | **Bare metal ($5-10)** | MimiClaw (ESP32-S3 ~$5), PicoClaw ($10), NullClaw |
-| **$10 hardware** | PicoClaw (LicheeRV-Nano), ZeroClaw (ESP32) |
+| **$10 hardware** | PicoClaw (LicheeRV-Nano) |
 | **Android device** | ClawDroid, DroidClaw, PicoClaw (Termux) |
 | **$5 VPS** | Hermes (Modal hibernation), NullClaw, Autobot |
 | **Docker** | Most (OpenClaw, NanoClaw, Moltis, ZeptoClaw...) |
 | **Serverless / Cloud workspace** | Hermes (Modal serverless, Daytona workspace), SupaClaw (Supabase Edge) |
-| **Enterprise sandbox** | NemoClaw (wraps OpenClaw in NVIDIA OpenShell), OpenShell (wraps any agent) |
-| **HPC cluster** | Hermes (Singularity) |
-| **Desktop native** | OpenClaw (macOS/iOS/Android), OpenFang (Tauri), OpenHuman (Tauri), goose, LobsterAI, nod, Osaurus (macOS only) |
+| **Enterprise sandbox** | NemoClaw (deploys several agents into NVIDIA OpenShell), OpenShell (wraps any agent) |
+| **HPC cluster** | Hermes (Singularity plugin) |
+| **Desktop native** | OpenClaw (macOS, Windows, Linux, iOS, Android), Hermes (desktop and mobile), Moltis (desktop and mobile), OpenCrabs, OpenHuman (Tauri), goose, LobsterAI, nod, Osaurus (macOS only) |
 | **Serverless (Supabase)** | SupaClaw (Edge Functions + pg_cron, dashboard for management) |
 | **Cloudflare Workers** | moltworker (OpenClaw in a Sandbox container), Cloudflare OS |
-| **Kubernetes** | DeerFlow (sandbox pods), OpenShell (Helm), Octop (Helm) |
+| **Kubernetes** | DeerFlow (sandbox pods), OpenShell (Helm), NemoClaw, Octop (Helm), FastClaw (Helm) |
 | **Phone as remote control** | LobsterAI (iOS, Android, HarmonyOS), CowAgent (same platforms, public beta) |
 
 ---
@@ -794,48 +793,50 @@ This guide maps that design space.
 
 Sorted by GitHub stars (live badges above, snapshot below for reference).
 
-| # | Project | Lang | Category | Stars (Dec 2026) |
-|---|---------|------|----------|-------------------|
-| 1 | [OpenClaw](https://github.com/openclaw/openclaw) | TypeScript | Full Platform | ~397K |
-| 2 | [Hermes Agent](https://github.com/NousResearch/hermes-agent) | Python | Self-improving | ~276K |
-| 3 | [DeerFlow](https://github.com/bytedance/deer-flow) | Python | Super agent harness | ~87K |
-| 4 | [goose](https://github.com/aaif-goose/goose) | Rust | Desktop / embeddable | ~58K |
-| 5 | [nanobot](https://github.com/HKUDS/nanobot) | Python | Lightweight | ~51K |
-| 6 | [AstrBot](https://github.com/AstrBotDevs/AstrBot) | Python | IM Chatbot | ~49K |
-| 7 | [CowAgent](https://github.com/zhayujie/CowAgent) | Python | Self-improving | ~48K |
-| 8 | [OpenHuman](https://github.com/tinyhumansai/openhuman) | Rust | Embeddable harness | ~43K |
-| 9 | [QwenPaw](https://github.com/agentscope-ai/QwenPaw) | Python | Multi-channel assistant | ~39K |
-| 10 | [ZeroClaw](https://github.com/zeroclaw-labs/zeroclaw) | Rust | Rust Native | ~34K |
-| 11 | [NanoClaw](https://github.com/qwibitai/nanoclaw) | TypeScript | Lightweight | ~31K |
-| 12 | [PicoClaw](https://github.com/sipeed/picoclaw) | Go | Embedded | ~30K |
-| 13 | [NemoClaw](https://github.com/NVIDIA/NemoClaw) | TypeScript | Security harness | ~23K |
-| 14 | [OpenShell](https://github.com/ai-openshell/openshell) | Rust | Agent sandbox runtime | ~23K |
-| 15 | [Agent Zero](https://github.com/agent0ai/agent-zero) | Python | Full Linux computer | ~20K |
-| 16 | [OpenFang](https://github.com/RightNow-AI/openfang) (archived) | Rust | Agent OS | ~18K |
-| 17 | [Octop](https://github.com/TencentCloud/Octop) | Python | Multi-user | ~14K |
-| 18 | [IronClaw](https://github.com/nearai/ironclaw) | Rust | Privacy-first | ~13K |
-| 19 | [Cloudflare OS](https://github.com/cloudflare/cloudflare-os) | TypeScript | Capability security | ~12K |
-| 20 | [MagenticLite (Magentic-UI)](https://github.com/microsoft/magentic-ui) | Python | Small models | ~10K |
-| 21 | [moltworker](https://github.com/cloudflare/moltworker) | TypeScript | OpenClaw hosting | ~9.9K |
-| 22 | [Osaurus](https://github.com/osaurus-ai/osaurus) | Swift | macOS native | ~8.3K |
-| 23 | [NullClaw](https://github.com/nullclaw/nullclaw) | Zig | Embedded | ~8.3K |
-| 24 | [nod](https://github.com/n8n-io/nod) | TypeScript | Errand agent | ~8.0K |
-| 25 | [LobsterAI](https://github.com/netease-youdao/LobsterAI) | TypeScript | Desktop + mobile | ~6.9K |
-| 26 | [JiuwenSwarm](https://github.com/openJiuwen-ai/jiuwenswarm) | Python | Distributed swarm | ~6.5K |
-| 27 | [MimiClaw](https://github.com/memovai/mimiclaw) | C | Bare-metal | ~5.9K |
-| 28 | [TinyAGI](https://github.com/TinyAGI/tinyagi) | TypeScript | Multi-agent | ~3.6K |
-| 29 | [Moltis](https://github.com/moltis-org/moltis) | Rust | Auditable | ~3.0K |
-| 30 | [DroidClaw](https://github.com/unitedbyai/droidclaw) | TypeScript | Mobile | ~1.6K |
-| 31 | [FastClaw](https://github.com/fastclaw-ai/fastclaw) | Go | Zero-dependency | ~1.4K |
-| 32 | [OpenCrabs](https://github.com/opencrabs/opencrabs) | Rust | Self-modifying | ~1.1K |
-| 33 | [MicroClaw](https://github.com/microclaw/microclaw) | Rust | Multi-channel | ~761 |
-| 34 | [ZeptoClaw](https://github.com/qhkm/zeptoclaw) | Rust | Security-first | ~657 |
-| 35 | [HermitClaw](https://github.com/brendanhogan/hermitclaw) | Python | Autonomous creature | ~328 |
-| 36 | [SupaClaw](https://github.com/vincenzodomina/supaclaw) | TypeScript | Serverless | ~62 |
-| 37 | [Autobot](https://github.com/crystal-autobot/autobot) | Crystal | Efficient | ~47 |
-| 38 | [ClawDroid](https://github.com/KarakuriAgent/clawdroid) | Go/Kotlin | Android | ~33 |
-| 39 | [BabyClaw](https://github.com/yogesharc/babyclaw) | JavaScript | Minimal | ~16 |
-| 40 | [TrinityClaw](https://github.com/TrinityClaw/trinity-claw) | Python | Dynamic skills | ~12 |
+| # | Project | Lang | Category | Latest release | Stars (Dec 2026) |
+|---|---------|------|----------|----------------|-------------------|
+| 1 | [OpenClaw](https://github.com/openclaw/openclaw) | TypeScript | Full Platform | v2026.12.20 (2026-12) | ~397K |
+| 2 | [Hermes Agent](https://github.com/NousResearch/hermes-agent) | Python | Self-improving | v1.1.0 (2026-12) | ~276K |
+| 3 | [DeerFlow](https://github.com/bytedance/deer-flow) | Python | Super agent harness | v2.2.0 (2026-11) | ~87K |
+| 4 | [goose](https://github.com/aaif-goose/goose) | Rust | Desktop / embeddable | v1.64.0 (2026-12) | ~58K |
+| 5 | [nanobot](https://github.com/HKUDS/nanobot) | Python | Lightweight | v0.5.1 (2026-12) | ~51K |
+| 6 | [AstrBot](https://github.com/AstrBotDevs/AstrBot) | Python | IM Chatbot | v4.30.5 (2026-12) | ~49K |
+| 7 | [CowAgent](https://github.com/zhayujie/CowAgent) | Python | Self-improving | 2.3.1 (2026-12) | ~48K |
+| 8 | [OpenHuman](https://github.com/tinyhumansai/openhuman) | Rust | Embeddable harness | v0.64.15 (2026-10) | ~43K |
+| 9 | [QwenPaw](https://github.com/agentscope-ai/QwenPaw) | Python | Multi-channel assistant | v2.3.1 (2026-12) | ~39K |
+| 10 | [ZeroClaw](https://github.com/zeroclaw-labs/zeroclaw) | Rust | Rust Native | v0.9.1 (2026-12) | ~34K |
+| 11 | [NanoClaw](https://github.com/nanocoai/nanoclaw) | TypeScript | Lightweight | v2026.11.0 (2026-11) | ~31K |
+| 12 | [PicoClaw](https://github.com/sipeed/picoclaw) | Go | Embedded | v0.3.1 (2026-07) | ~30K |
+| 13 | [NemoClaw](https://github.com/NVIDIA/NemoClaw) | Rust | Security harness | v0.1.2 (2026-12) | ~23K |
+| 14 | [OpenShell](https://github.com/ai-openshell/openshell) | Rust | Agent sandbox runtime | v0.1.14 (2026-12) | ~23K |
+| 15 | [Agent Zero](https://github.com/agent0ai/agent-zero) | Python | Full Linux computer | v2.16 (2026-11) | ~20K |
+| 16 | [OpenFang](https://github.com/RightNow-AI/openfang) (archived) | Rust | Agent OS | v0.6.9 (2026-05) | ~18K |
+| 17 | [Octop](https://github.com/TencentCloud/Octop) | Python | Multi-user | v1.0.3b14 (2026-12) | ~14K |
+| 18 | [IronClaw](https://github.com/nearai/ironclaw) | Rust | Privacy-first | v1.4.1 (2026-09) | ~13K |
+| 19 | [Cloudflare OS](https://github.com/cloudflare/cloudflare-os) | TypeScript | Capability security | — (2026-12) | ~12K |
+| 20 | [MagenticLite (Magentic-UI)](https://github.com/microsoft/magentic-ui) | Python | Small models | v0.2.1 (2026-05) | ~10K |
+| 21 | [moltworker](https://github.com/cloudflare/moltworker) | TypeScript | OpenClaw hosting | — (2026-03) | ~9.9K |
+| 22 | [Osaurus](https://github.com/osaurus-ai/osaurus) | Swift | macOS native | 1.0.25 (2026-12) | ~8.3K |
+| 23 | [NullClaw](https://github.com/nullclaw/nullclaw) | Zig | Embedded | v2026.5.29 (2026-05) | ~8.3K |
+| 24 | [nod](https://github.com/n8n-io/nod) | TypeScript | Errand agent | v0.11.3 (2026-12) | ~8.0K |
+| 25 | [LobsterAI](https://github.com/netease-youdao/LobsterAI) | TypeScript | Desktop + mobile | 2026.12.22 (2026-12) | ~6.9K |
+| 26 | [JiuwenSwarm](https://github.com/openJiuwen-ai/jiuwenswarm) | Python | Distributed swarm | v0.2.10 (2026-12) | ~6.5K |
+| 27 | [MimiClaw](https://github.com/memovai/mimiclaw) | C | Bare-metal | v0.1.1 (2026-03) | ~5.9K |
+| 28 | [TinyAGI](https://github.com/TinyAGI/tinyagi) | TypeScript | Multi-agent | v0.0.20 (2026-03) | ~3.6K |
+| 29 | [Moltis](https://github.com/moltis-org/moltis) | Rust | Auditable | 20261023.01 (2026-10) | ~3.0K |
+| 30 | [DroidClaw](https://github.com/unitedbyai/droidclaw) | TypeScript | Mobile | v0.5.3 (2026-02) | ~1.6K |
+| 31 | [FastClaw](https://github.com/fastclaw-ai/fastclaw) | Go | Zero-dependency | v1.7.8 (2026-12) | ~1.4K |
+| 32 | [OpenCrabs](https://github.com/opencrabs/opencrabs) | Rust | Self-modifying | v0.6.2 (2026-12) | ~1.1K |
+| 33 | [MicroClaw](https://github.com/microclaw/microclaw) | Rust | Durable server + SDK | v1.8.7 (2026-12) | ~761 |
+| 34 | [ZeptoClaw](https://github.com/qhkm/zeptoclaw) | Rust | Security-first | v0.9.2 (2026-04) | ~657 |
+| 35 | [HermitClaw](https://github.com/brendanhogan/hermitclaw) | Python | Autonomous creature | — (2026-02) | ~328 |
+| 36 | [SupaClaw](https://github.com/vincenzodomina/supaclaw) | TypeScript | Serverless | — (2026-03) | ~62 |
+| 37 | [Autobot](https://github.com/crystal-autobot/autobot) | Crystal | Efficient | v0.9.1 (2026-10) | ~47 |
+| 38 | [ClawDroid](https://github.com/KarakuriAgent/clawdroid) | Go/Kotlin | Android | 0.4.1 (2026-03) | ~33 |
+| 39 | [BabyClaw](https://github.com/yogesharc/babyclaw) | JavaScript | Minimal | — (2026-02) | ~16 |
+| 40 | [TrinityClaw](https://github.com/TrinityClaw/trinity-claw) | Python | Dynamic skills | — (2026-11) | ~12 |
+
+"—" means the project has published no releases; the month is then that of its last commit.
 
 ---
 
@@ -845,22 +846,22 @@ Sorted by GitHub stars (live badges above, snapshot below for reference).
 → **OpenClaw** — native apps, largest community and plugin ecosystem
 
 ### "I want it to learn and improve itself"
-→ **Hermes Agent** — closed learning loop, 20+ providers, serverless deployment
+→ **Hermes Agent** — closed learning loop, 30+ providers, serverless deployment
 
 ### "I want maximum security"
 → **IronClaw** (WASM sandbox) or **ZeptoClaw** (9-layer default security)
 
 ### "I want the smallest possible binary"
-→ **NullClaw** (678KB Zig) or **Autobot** (2MB Crystal)
+→ **NullClaw** (4-6MB, Zig) or **Autobot** (3MB on macOS, 9-10MB on Linux, Crystal)
 
 ### "I want to run it on cheap hardware ($5-10)"
 → **MimiClaw** (ESP32-S3, ~$5) or **PicoClaw** ($10 Go binary)
 
 ### "I want to understand every line of code"
-→ **nanobot** (small Python core) or **NanoClaw** (small TypeScript core)
+→ **BabyClaw** (one 628-line file) or **NanoClaw** (one host process, ~40K lines)
 
 ### "I want autonomous agents that work 24/7"
-→ **OpenFang** (7 bundled Hands) or **HermitClaw** (autonomous creature)
+→ **MicroClaw** (scheduled work that survives restarts) or **HermitClaw** (autonomous creature)
 
 ### "I want zero infrastructure"
 → **SupaClaw** (Supabase-native) or **BabyClaw** (single file)
@@ -869,7 +870,7 @@ Sorted by GitHub stars (live badges above, snapshot below for reference).
 → **ClawDroid** (native APK) or **DroidClaw** (ADB automation)
 
 ### "I need Chinese platform support"
-→ **AstrBot** (QQ, WeChat Work, DingTalk, Feishu) or **MicroClaw** (16 adapters including Chinese platforms), or **QwenPaw** (18 channel plugins, Apache-2.0)
+→ **AstrBot** (QQ, WeChat, WeCom, DingTalk, Feishu), **QwenPaw** (18 channel plugins, Apache-2.0), or **nanobot** (18 channels, MIT)
 
 ### "I want a major company or foundation behind it"
 → **goose** (Linux Foundation), **OpenShell** (CNCF), **DeerFlow** (ByteDance), or **QwenPaw** (Alibaba)
@@ -878,7 +879,7 @@ Sorted by GitHub stars (live badges above, snapshot below for reference).
 → **goose** (cross-platform), **LobsterAI** (Office work plus phone control), or **Osaurus** (Mac, offline)
 
 ### "I already have an agent and need somewhere safe to run it"
-→ **OpenShell** (sandbox and egress policy) or **moltworker** (OpenClaw on Cloudflare, experimental)
+→ **OpenShell** (sandbox and egress policy), **NemoClaw** (the same sandbox, deployed from YAML), or **moltworker** (OpenClaw on Cloudflare, experimental)
 
 ### "Several people will share it"
 → **Octop** (household or small team) or **Cloudflare OS** (whole company)
