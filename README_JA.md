@@ -20,8 +20,10 @@
   - [組み込み / エッジ](#組み込み--エッジ)
   - [独自パラダイム](#独自パラダイム)
   - [Python エコシステム](#python-エコシステム)
+  - [デスクトップ](#デスクトップ)
   - [モバイル](#モバイル)
   - [その他の言語](#その他の言語)
+  - [ランタイムとホスティング](#ランタイムとホスティング)
 - [横断比較](#横断比較)
   - [セキュリティモデル](#セキュリティモデル)
   - [チャネル対応状況](#チャネル対応状況)
@@ -45,7 +47,7 @@
 
 **ライセンスに関する警告**: 調査時点で2つのプロジェクト（HermitClaw、DroidClaw）にLICENSEファイルが存在しなかった。ライセンスファイルがない場合、口頭での主張にかかわらず、法的には「全権利留保」となる。依存する前にリポジトリを確認されたい。
 
-**鮮度**: スター数やバージョン番号はスナップショットである。各エントリ上部のshields.ioバッジはリアルタイムのものである。「人気順」テーブルは特定時点のリファレンスである。
+**鮮度**: スター数やバージョン番号はスナップショットである。各エントリ上部のshields.ioバッジはリアルタイムのものである。「人気順」テーブルは特定時点のリファレンスである。2026年12月に追加したエントリは、2026年12月24日時点の各リポジトリのデフォルトブランチで確認した。
 
 **非関連**: 本ガイドは掲載プロジェクトのいずれからも推薦・提携を受けていない。メンテナの方で不正確な情報を発見された場合は、Issueを開いていただきたい。
 
@@ -77,6 +79,8 @@
 - 「データベースそのものがエージェントだったら?」 → SupaClaw
 - 「ツールではなく、生き物だったら?」 → HermitClaw
 
+2026年には大手企業も続いた。Alibaba（QwenPaw）、Tencent Cloud（Octop）、NetEase Youdao（LobsterAI）、Huawei（JiuwenSwarm）は独自のアシスタントを公開し、NVIDIA（OpenShell、NemoClaw）とCloudflare（moltworker、Cloudflare OS）は、エージェントをどこで動かし、何へのアクセスを許すかに注力した。
+
 本ガイドは、その設計空間を俯瞰する。
 
 ---
@@ -100,9 +104,18 @@
   │  FastClaw (Go)   │  NemoClaw (OpenClaw wrapper)   │
   │                  │  Moltis ···· IronClaw           │
   │                  │  OpenFang ·· OpenClaw           │
+  │                  │  DeerFlow · JiuwenSwarm        │
+  │                  │  QwenPaw · Octop · CowAgent    │
+  │                  │  Agent Zero · Cloudflare OS    │
   │                  │                                │
   │  ◄── Rust/Zig/C/Go ──►  │  ◄── TS/Python ──►     │
   │  compile to binary       │  need runtime          │
+  ├──────────────────┼────────────────────────────────┤
+  │  Desktop app     │  goose · OpenHuman · Osaurus   │
+  │                  │  LobsterAI · MagenticLite · nod│
+  ├──────────────────┼────────────────────────────────┤
+  │  Hosts other     │  OpenShell · moltworker        │
+  │  agents          │  (NemoClaw builds on OpenShell)│
   └──────────────────┴────────────────────────────────┘
                      │
   Learning    Static │ ──────────────────► Self-improving
@@ -114,7 +127,7 @@
                      │  BabyClaw (personality cron)
 ```
 
-**読み方**: 左側はコンパイル済みの単一バイナリエージェントをサイズ順に配置。右側はランタイム依存のエージェント。下部の軸は学習・自己改善能力を持つエージェントを示す。
+**読み方**: 左側はコンパイル済みの単一バイナリエージェントをサイズ順に配置。右側はランタイム依存のエージェント。下部の軸は学習・自己改善能力を持つエージェントを示す。下段には、デスクトップアプリと、他のエージェントを動かす基盤層をまとめている。
 
 ---
 
@@ -147,6 +160,48 @@
 **選定の指針**: 規制対象や高セキュリティ環境でOpenClawを運用し、Landlock/seccomp分離、きめ細かいネットワークエグレス制御、マネージドNVIDIA推論が必要な場合。アルファ版であり、プロジェクト自身のドキュメントによればプロダクション対応には至っていない。
 
 `TypeScript` · `Apache-2.0` · [NVIDIA/NemoClaw](https://github.com/NVIDIA/NemoClaw) · ![Stars](https://img.shields.io/github/stars/NVIDIA/NemoClaw?style=flat-square)
+
+---
+
+#### DeerFlow
+
+> **コンセプト**: ByteDanceの「スーパーエージェントハーネス」。リードエージェントが長時間の作業を計画し、一部をサブエージェントに任せ、差し替え可能なサンドボックスで実行する。
+
+**アーキテクチャ**: 2.0はLangChain/LangGraph上でゼロから書き直されたもので、v1とコードを共有しない。`create_agent()`グラフを、ループ検出、トークン予算、要約、サブエージェント制限、ツール結果のサニタイズなど多数のミドルウェアで包む。組み込みのサンドボックスプロバイダーは8種（`local`、`aio`、`vefaas`、`opensandbox`、`e2b`、`boxlite`、`boxd`、`tenki`）。ローカルプロバイダーはファイルツール向けで、Bashが必要な作業には分離されたプロバイダーを使う。チャットチャネルは9種で、GitHub Webhookで起動するエージェントにも対応する。
+
+**主要なトレードオフ**: 長いタスクを深く処理できる代わりに、運用の負担（ゲートウェイ、フロントエンド、nginx、サンドボックスイメージ）が大きい。実行時のツール承認はデフォルトで無効であり、プロジェクトのドキュメントはGateway管理者アカウントをホスト上のコード実行権限と同等に扱っている。
+
+**選定の指針**: 長時間かかる調査、コーディング、コンテンツ制作をサブエージェントに分割したく、信頼できるネットワーク内で複数サービスを運用できる場合。
+
+`Python` · `MIT` · [bytedance/deer-flow](https://github.com/bytedance/deer-flow) · ![Stars](https://img.shields.io/github/stars/bytedance/deer-flow?style=flat-square)
+
+---
+
+#### JiuwenSwarm
+
+> **コンセプト**: Huaweiがプラットフォームを支えるopenJiuwenコミュニティのスウォームエージェント。Leaderがタスクを分解し、別プロセスや別マシンでも動くTeammateを集めてチームを組む。
+
+**アーキテクチャ**: Python製で、JiuwenClawの後継である。チームの通信はインプロセスまたはZeroMQ（`pyzmq`）で、リーダーとチームメイトを別々のホストに置ける。Swarmflowは決定論的な多段ワークフローをPythonスクリプトで記述する。スキルは実タスクで集めた根拠をもとに進化し、Auto Harnessはハーネス自体をベンチマークして修正する。同梱の`jiuwenbox`サンドボックスはbubblewrap、Landlock、seccompを重ねて使う。
+
+**主要なトレードオフ**: 複数マシンでの協調を実現する代わりに、設定には注意が必要である。READMEはツールがデフォルトで承認を求めると説明しているが、確認したパッケージ同梱の`config.yaml`では`permissions.enabled`と`sandbox.enabled`がどちらも`false`になっている。実際に適用されている設定を確認されたい。分散モードでは、チャネルごとのアクティブセッションは1つに限られる。
+
+**選定の指針**: 複数マシンにまたがって協調するエージェントが必要な場合、またはHuaweiのエコシステム（Xiaoyiチャネル、HarmonyOS PC版、Huawei Cloud MaaS）で作業する場合。
+
+`Python` · `Apache-2.0` · [openJiuwen-ai/jiuwenswarm](https://github.com/openJiuwen-ai/jiuwenswarm) · ![Stars](https://img.shields.io/github/stars/openJiuwen-ai/jiuwenswarm?style=flat-square)
+
+---
+
+#### Cloudflare OS
+
+> **コンセプト**: Cloudflareが社内で使っていたAIワークスペースをオープンソース化したもの。エージェントと、エージェントが書いた小さなアプリ（「gadget」）は、ケイパビリティベースのGatekeeperを通じてのみ外部サービスにアクセスする。
+
+**アーキテクチャ**: Workers、Durable Objects、Dynamic Workers上に構築されており、オープンソースの`workerd`を使えば自前のサーバーでも動く。エージェントはCode Modeを採用し、短いプログラムを書いて実行することで作業する。リポジトリには`gatekeeper-*`パッケージが22個ある（GitHub、Google、Slack、Notion、Home Assistant、MCPなど）。Gatekeeperは選択したリソースだけにアクセスを限定し、すべての操作を記録し、副作用を*シミュレート*する。そのため、承認待ちが溜まっている間もエージェントは作業を続けられる。
+
+**主要なトレードオフ**: 非同期の承認とユーザー単位のアプリ分離を得る代わりに、Workersのプログラミングモデルを受け入れる必要がある。個人ではなく企業向けの設計で、アーリーアクセス段階とされている。
+
+**選定の指針**: エージェントに広範な資格情報を渡さずに、非エンジニアの同僚がAI製の小さなアプリを作って共有できるようにしたい場合。
+
+`TypeScript` · `Apache-2.0` · [cloudflare/cloudflare-os](https://github.com/cloudflare/cloudflare-os) · ![Stars](https://img.shields.io/github/stars/cloudflare/cloudflare-os?style=flat-square)
 
 ---
 
@@ -276,7 +331,7 @@
 
 **選定の指針**: 自身のコードやツールを書き換えることで学習するエージェントと、並列セッション用のtmuxスタイルTUIが欲しい場合。
 
-`Rust` · `MIT` · [adolfousier/opencrabs](https://github.com/adolfousier/opencrabs) · ![Stars](https://img.shields.io/github/stars/adolfousier/opencrabs?style=flat-square)
+`Rust` · `MIT` · [opencrabs/opencrabs](https://github.com/opencrabs/opencrabs) · ![Stars](https://img.shields.io/github/stars/opencrabs/opencrabs?style=flat-square)
 
 ---
 
@@ -426,6 +481,148 @@
 
 ---
 
+#### QwenPaw
+
+> **コンセプト**: AlibabaのAgentScopeチームによる個人アシスタントで、旧称はCoPaw。ローカルでもクラウドでも動き、自身のエージェントタスク向けに訓練した小型モデルを提供する。
+
+**アーキテクチャ**: AgentScope 2.x上のPythonプロジェクト。メモリはReMeが担い、逐語的な履歴と、相互にリンクされたMarkdownのナレッジベースを併せ持つ。チャネルはプラグインで、リポジトリには18個ある（DingTalk、Feishu、WeChat、QQ、Telegram、iMessage、Matrix、SIPなど）。シェルコマンドはプラットフォームごとのサンドボックスで実行される。macOSはSeatbelt、LinuxはBubblewrapまたはLandlock、WindowsはAppContainerである。その上にTool Guard、File Guard、Skill Scanner、Access Policyが重なる。
+
+**主要なトレードオフ**: 幅広い機能の代わりに規模が大きい。Pythonファイルだけで3,300を超え、Webコンソールもある。読み解くコードベースというより、設定して使うプラットフォームである。
+
+**選定の指針**: 中国系と欧米系のチャネルを1つのアシスタントにまとめつつ寛容なライセンスが必要な場合（AstrBotはAGPL）、または小型のローカルモデルで完全にオフライン運用したい場合。
+
+`Python` · `Apache-2.0` · [agentscope-ai/QwenPaw](https://github.com/agentscope-ai/QwenPaw) · ![Stars](https://img.shields.io/github/stars/agentscope-ai/QwenPaw?style=flat-square)
+
+---
+
+#### Octop
+
+> **コンセプト**: 家庭や小規模チーム向けの、Tencent Cloudによるセルフホスト型アシスタント。1台のサーバーを複数ユーザーで使い、それぞれが専門エージェント（「expert」）を持つ。
+
+**アーキテクチャ**: 単一のFastAPIプロセスがダッシュボード、CLI、チャットチャネル、cronを提供し、外部ブローカーなしで1つのインプロセスのメッセージプロセッサーに集約する。状態は起動時にSQLite（WAL）またはPostgreSQLから復元される。エージェントループ、チャットゲートウェイ、メモリ、ブラウザは別パッケージ（`octop-harness`、`octop-gateway`、`octop-memory`、`octop-browser`）である。チャネルカタログには12種が定義されている。エージェントのファイルはローカルディスク、Docker、PostgreSQL、オブジェクトストレージに置ける。
+
+**主要なトレードオフ**: マルチユーザー分離とシンプルな運用を得る代わりに、構造が間接的になる。エージェントループはこのリポジトリにないため、監査するには`octop-harness`も読む必要がある。Dockerサンドボックスは明示的に有効化する。
+
+**選定の指針**: 複数人が、エージェント、資格情報、ワークスペースを分けたまま1つのデプロイを共有したい場合。
+
+`Python` · `MIT` · [TencentCloud/Octop](https://github.com/TencentCloud/Octop) · ![Stars](https://img.shields.io/github/stars/TencentCloud/Octop?style=flat-square)
+
+---
+
+#### CowAgent
+
+> **コンセプト**: 2022年のWeChatチャットボット（chatgpt-on-wechat）から本格的な個人エージェントに成長したプロジェクト。アイドル状態の会話を自らレビューし、メモリとスキルを改善する。
+
+**アーキテクチャ**: Python製で、チャネル、エージェントコア、モデルが分離されている。1回の実行はデフォルトで100ステップまでに制限される。バックグラウンドスレッドが、新しい内容が十分に溜まったアイドルセッションを探し、ツールを制限した隔離レビューエージェントを起動する。レビューエージェントは編集前にメモリとスキルのスナップショットを取るため元に戻すことができ、ほとんどのレビューは何も変更しないよう設計されている。メモリは3層（コンテキスト、日次、コア）で、キーワード検索とベクトル検索を併用する。
+
+**主要なトレードオフ**: 成熟したチャネル層と慎重な自己改善を得る代わりに、デフォルトの境界は緩い。プロジェクト自身のSECURITY.mdが、権限モードはOSサンドボックスではなく引数レベルのチェックだと明記している。Seatbelt/bubblewrapサンドボックスは明示的に有効化する必要があり、対象はシェルコマンドのみである。
+
+**選定の指針**: WeChat、Feishu、DingTalk、WeComを日常的に使い、使うほど改善しつつ変更を元に戻せるMITライセンスのエージェントが欲しい場合。
+
+`Python` · `MIT` · [zhayujie/CowAgent](https://github.com/zhayujie/CowAgent) · ![Stars](https://img.shields.io/github/stars/zhayujie/CowAgent?style=flat-square)
+
+---
+
+#### Agent Zero
+
+> **コンセプト**: エージェントにLinuxコンピューターを丸ごと1台与える。ターミナル、ブラウザ、デスクトップがDockerコンテナ内で動き、ユーザーはそれを見守り、途中で操作を引き継げる。
+
+**アーキテクチャ**: Python製。`Agent.monologue()`は、モデルが`response`ツールを呼ぶまでループする。ほぼすべてのステップで拡張フック（`message_loop_start`、`tool_execute_before`、`response_stream_chunk`など）が呼ばれるため、動作の大半はコアではなく`extensions/`、`plugins/`、`prompts/`にある。`call_subordinate`は独自のプロファイルを持つ子エージェントを起動する。モデルはLiteLLM経由で利用する。
+
+**主要なトレードオフ**: 開放性を得る代わりにガードレールは少ない。主な境界はコンテナであり、オプションのA0 CLIコネクターは意図的にその境界を越えてホストまでアクセスを広げる。
+
+**選定の指針**: プロンプトやループの挙動を深くカスタマイズしたい場合、またはLibreOfficeやBlenderのような実際のデスクトップソフトを操作するエージェントが必要な場合。
+
+`Python` · `MIT` · [agent0ai/agent-zero](https://github.com/agent0ai/agent-zero) · ![Stars](https://img.shields.io/github/stars/agent0ai/agent-zero?style=flat-square)
+
+---
+
+### デスクトップ
+
+#### goose
+
+> **コンセプト**: Blockで生まれ、現在はAgentic AI Foundation（Linux Foundation）が管理する汎用エージェント。リポジトリには、gooseを構成するRustコンポーネント群oi-kitも含まれる。
+
+**アーキテクチャ**: ループは、保存された会話の上で動く、順序付きで再入可能なステートマシンである。LLM呼び出し、ツール呼び出し、承認、圧縮、サブエージェントがそれぞれ1つのオペレーションなので、保存した状態からセッションを再開できる。ツールはMCPで接続する。デスクトップアプリはACPでバックエンドと通信し、他のクライアントも同じ方法で接続できる。対応するローカルモデルは、別の推論サーバーなしでプロセス内で動く。
+
+**主要なトレードオフ**: 組み込みやすさとベンダー中立のガバナンスを得る代わりに、チャットへの対応は狭い。ソースにあるメッセージングゲートウェイはTelegramのみである。デフォルトモードはツール呼び出しを自動承認し（`GooseMode::Auto`）、`approve`と`smart_approve`は明示的に選ぶ必要がある。
+
+**選定の指針**: 財団が管理するデスクトップまたはCLIエージェントが欲しい場合、または自社製品に組み込むエージェントバックエンドが必要な場合。
+
+`Rust` · `Apache-2.0` · [aaif-goose/goose](https://github.com/aaif-goose/goose) · ![Stars](https://img.shields.io/github/stars/aaif-goose/goose?style=flat-square)
+
+---
+
+#### LobsterAI
+
+> **コンセプト**: NetEase Youdaoのデスクトップエージェント。作業はコンピューターが行い、iOS、Android、HarmonyOSのネイティブアプリから監督する。
+
+**アーキテクチャ**: 同梱のDeepSeek Harness（DSH）ランタイム上に、ElectronとReactで構築されている。DSHは以前のOpenClawエンジンを置き換えたもので、初回起動時に旧OpenClawのデータを移行する。DSHを拡張する自社製バンドルは2つあり、1つはホストツールと承認ガード、もう1つはチャットチャネルドライバーである。タスクはSQLiteスケジューラー上で、3つの権限プリセット（`read-only`、`workspace-write`、`danger-full-access`）のいずれかで実行される。Word、Excel、PowerPointのファイルをエージェントと並んでライブ編集できる。
+
+**主要なトレードオフ**: 完成度の高いデバイス横断体験を得る代わりに、外部のエージェントランタイムに依存する。デスクトップアプリの対象はmacOSとWindowsで、Linuxビルドは案内されていない。
+
+**選定の指針**: 仕事の中心がOffice文書とローカルファイルで、スマートフォンからタスクの指示と承認をしたい場合。
+
+`TypeScript` · `MIT` · [netease-youdao/LobsterAI](https://github.com/netease-youdao/LobsterAI) · ![Stars](https://img.shields.io/github/stars/netease-youdao/LobsterAI?style=flat-square)
+
+---
+
+#### MagenticLite (Magentic-UI)
+
+> **コンセプト**: Microsoft AI Frontiersによる小型モデル向けエージェント。1つのモデルが計画し、別のブラウザ操作専用モデルがクリックする。
+
+**アーキテクチャ**: Python製。オーケストレーター（MagenticBrain）がファイルとシェルコマンドを扱い、ブラウザ作業はFaraに渡す。どちらの役割もOpenAI互換エンドポイントであれば何でも使える。コードとブラウザセッションは、軽量なQEMU仮想マシンであるQuicksand内で動く。デフォルトの承認ポリシーは、信頼できないと判断したツール呼び出しの前にユーザーへ確認する。
+
+**主要なトレードオフ**: 少ない計算資源とVM分離を得る代わりに、能力は限られる。プロジェクト自身の制限事項のページは、要約の弱さ、長い会話での品質低下、画像入力の非対応を挙げている。Web UIのみでチャットチャネルを持たない研究プロトタイプである。
+
+**選定の指針**: 自分でホストするモデルでブラウザとファイルの作業を自動化し、リスクのある手順は人間が承認したい場合。
+
+`Python` · `MIT` · [microsoft/magentic-ui](https://github.com/microsoft/magentic-ui) · ![Stars](https://img.shields.io/github/stars/microsoft/magentic-ui?style=flat-square)
+
+---
+
+#### nod
+
+> **コンセプト**: 実際のWebサイトで用事を片付ける、n8nの個人エージェント。エージェントに何を許すかは、プロンプトではなくサーバーが決める。
+
+**アーキテクチャ**: 1つのNodeプロセスに、LinuxワークスペースとChromium用のDockerコンテナ、状態保存用のPostgreSQLを組み合わせ、Piエージェントランタイム上に構築している。用事ごとに独立したセッションが保存される。操作を許可するには、チェッカーモデルがそれを認めるユーザー自身の言葉を引用しなければならず、サーバーはその引用が実在することを確認する。Vaultがパスワードやカード番号をページに直接入力するため、モデルがそれらを見ることはない。
+
+**主要なトレードオフ**: 強力な認可を得る代わりに、構成は重く成熟度は低い。コンテナとPostgreSQLが必要で、v0.1.0の研究プレビューである。アプリ接続はデフォルトでn8nがホストするサービスを経由し、利用データの共有もデフォルトで有効になっている。
+
+**選定の指針**: ログイン、フォーム入力、支払いを代行するエージェントが欲しく、チャネル数よりも承認の記録を重視する場合。
+
+`TypeScript` · `Apache-2.0` · [n8n-io/nod](https://github.com/n8n-io/nod) · ![Stars](https://img.shields.io/github/stars/n8n-io/nod?style=flat-square)
+
+---
+
+#### OpenHuman
+
+> **コンセプト**: デスクトップアプリであり、組み込み可能なライブラリでもあるRust製ハーネス。1プロセスで多数のエージェントを動かすために作られている。
+
+**アーキテクチャ**: クレートは厳密に階層化されている: `openhuman-core` → `embed` → `tinyhumans` → `rpc` → アプリ、CLI、TUI。機能は内部バス上のモジュールで、必要に応じて読み込まれる。1つの`Runtime`が任意の数のエージェントをホストし、それぞれが独自のモデル、ツール、サンドボックスモードを持つ。大きなツール結果は圧縮されるか、検索可能なハンドルに置き換えられる。コマンドはLandlock/bubblewrapのジェイルまたはDockerで実行できる。
+
+**主要なトレードオフ**: 高い集積度を得る代わりに、デフォルトは慎重とは言えない。プロジェクトは$10のVPSで500以上のエージェントが動くと主張している（自社ベンチマーク）。承認ゲートの大部分を含む自律性ポリシーはデフォルトで無効であり、これはエージェントがすでにコンテナ内で動いているとドキュメントが想定しているためである。GPL-3.0のため、クローズドソース製品への組み込みにも制約がある。
+
+**選定の指針**: 顧客ごとに1つのエージェントを置く製品を作る場合、または高速なデスクトップエージェントが欲しく、承認ポリシーを自分で有効化できる場合。
+
+`Rust` · `GPL-3.0` · [tinyhumansai/openhuman](https://github.com/tinyhumansai/openhuman) · ![Stars](https://img.shields.io/github/stars/tinyhumansai/openhuman?style=flat-square)
+
+---
+
+#### Osaurus
+
+> **コンセプト**: Apple Silicon Mac向けのネイティブSwift製エージェント。メモリ、ツール、アイデンティティはMacに残り、モデルは交換できる。
+
+**アーキテクチャ**: ローカル推論はMLXで動き、クラウドプロバイダーは任意である。Orchestratorはリクエストを振り分けるだけで、ファイル、ブラウザ、サンドボックスのツールを自らは持たない。カスタムエージェントは、明示的な`todo`、`clarify`、`complete`ツールを使ってループを回す。コードはAppleのContainerizationフレームワークによるLinux VM内で、エージェントごとに別のコンテナで動く。クラウドへ送信する前に、オンデバイスのフィルターが名前やキーなどの機密情報をプレースホルダーに置き換え、漏れがあればリクエストを遮断する。
+
+**主要なトレードオフ**: macOSとの深い統合を得る代わりに、移植性はない。Apple SiliconとmacOS 15.5以降が必要で、サンドボックスにはmacOS 26以降が必要である。
+
+**選定の指針**: Macを使い、ローカルモデルでオフライン作業をしたく、カレンダー、メール、メモをネイティブツールとして使いたい場合。
+
+`Swift` · `MIT` · [osaurus-ai/osaurus](https://github.com/osaurus-ai/osaurus) · ![Stars](https://img.shields.io/github/stars/osaurus-ai/osaurus?style=flat-square)
+
+---
+
 ### モバイル
 
 #### ClawDroid
@@ -486,6 +683,36 @@
 
 ---
 
+### ランタイムとホスティング
+
+#### OpenShell
+
+> **コンセプト**: エージェントではなく、その下に置く層である。NVIDIAで始まり、現在はCNCFプロジェクト。NemoClawの土台となるサンドボックスでもある。
+
+**アーキテクチャ**: Rust製。ゲートウェイがポリシーとサンドボックスのライフサイクルを管理する。各エージェントはLandlockとseccompの下で動き、外部への唯一の経路は信頼されたsupervisorへの接続である。supervisorはすべてのリクエストをポリシーと照合し、承認済みエンドポイント宛てにのみ本物の資格情報を付与する。エージェントに見えるのはプレースホルダーだけである。ポリシー変更の承認前には、Z3ベースの証明器がアクセス範囲の拡大を検査し、拡大する場合は自動承認を止める。Docker、Podman、Kubernetes、MicroVMで動作する。
+
+**主要なトレードオフ**: どのエージェントにも適用できる強制力を得る代わりに、運用すべきコントロールプレーンが1つ増える。独自のエージェントループ、メモリ、チャネルは持たず、Windows対応は実験的である。
+
+**選定の指針**: すでに使っているエージェントがあり、アクセスできるファイル、ホスト、資格情報を監査可能な形で制御したい場合。
+
+`Rust` · `Apache-2.0` · [ai-openshell/openshell](https://github.com/ai-openshell/openshell) · ![Stars](https://img.shields.io/github/stars/ai-openshell/openshell?style=flat-square)
+
+---
+
+#### moltworker
+
+> **コンセプト**: 自分のマシンなしでOpenClawを動かすための、Cloudflareによる概念実証。ゲートウェイは、Workerの背後にあるCloudflare Sandboxコンテナで動く。
+
+**アーキテクチャ**: Workerがトラフィックを1つのコンテナ（½ vCPU、4 GiB）に中継する。状態はスナップショットとしてR2に保存され、起動時に復元される。毎分発火するcronトリガーがOpenClawのジョブ一覧を読み、予定されたジョブに合わせてコンテナを起こす。管理UIはCloudflare Accessが保護し、ブラウザはBrowser Renderingが提供する。
+
+**主要なトレードオフ**: サーバーなしでホストできる代わりに、サポートと鮮度を犠牲にする。READMEは実験的かつ公式サポート対象外としており、最後のプッシュは2026年5月で、OpenClawは2026.3.23-2に固定されている。READMEの試算では、コンテナを24時間365日動かすと月額約$34.50である。
+
+**選定の指針**: Cloudflare上で常時稼働するOpenClawを試したい場合、またはWorkersとContainersにエージェントをホストする参考実装が必要な場合。
+
+`TypeScript` · `Apache-2.0` · [cloudflare/moltworker](https://github.com/cloudflare/moltworker) · ![Stars](https://img.shields.io/github/stars/cloudflare/moltworker?style=flat-square)
+
+---
+
 ## 横断比較
 
 ### セキュリティモデル
@@ -493,23 +720,26 @@
 | アプローチ | フレームワーク | 仕組み |
 |---|---|---|
 | **WASM サンドボックス** | IronClaw, OpenFang | ツールがサンドボックス化されたWASM内で実行 — 資格情報はホスト/ゲスト境界で注入 |
-| **カーネルサンドボックス (Landlock+seccomp)** | NemoClaw (OpenClaw用) | NVIDIA OpenShellによるLandlock LSM + seccomp + ネットワーク名前空間。バイナリ単位のネットワークポリシー |
-| **コンテナ分離** | NanoClaw, Moltis | セッションごとのDocker/Apple Container。NanoClawのOneCLI Agent Vaultはキーをコンテナ外に保持 |
+| **カーネルサンドボックス (Landlock+seccomp)** | NemoClaw (OpenClaw用), OpenShell (任意のエージェント) | NVIDIA OpenShellによるLandlock LSM + seccomp + ネットワーク名前空間。バイナリ単位のネットワークポリシー |
+| **コンテナ分離** | NanoClaw, Moltis, Agent Zero, nod, moltworker | セッションごとのDocker/Apple Container。NanoClawのOneCLI Agent Vaultはキーをコンテナ外に保持。Agent Zero、nod、moltworkerはセッションごとではなく、共有ワークスペース1つを分離 |
 | **多層防御（デフォルト有効）** | ZeptoClaw, NullClaw | ZeptoClaw: 6種のサンドボックスオプション＋9セキュリティレイヤー。NullClaw: 階層型自動検出（Landlock → Firejail → Bubblewrap → Docker） |
 | **カーネルレベル強制** | Autobot | bubblewrapによるマウント名前空間（アプリケーションレベルではなくOSレベル） |
-| **コマンド承認** | OpenClaw, Hermes, OpenCrabs | 許可リストとユーザー承認ゲート。HermesはSSRF保護＋OSVマルウェアスキャンも搭載 |
+| **コマンド承認** | OpenClaw, Hermes, OpenCrabs, goose, LobsterAI | 許可リストとユーザー承認ゲート。HermesはSSRF保護＋OSVマルウェアスキャンも搭載。gooseはデフォルトで自動承認 |
 | **プロセス分離** | TinyClaw | 各メッセージングチャネルがフォークされた子プロセスとして実行 |
 | **ハードウェア分離** | MimiClaw | 専用マイコン上のFreeRTOS — 共有OSなし |
+| **プラットフォームサンドボックス (Seatbelt / bubblewrap / Landlock)** | QwenPaw, OpenHuman, CowAgent, JiuwenSwarm | シェルコマンドをOSレベルで制限。CowAgentは明示的な有効化が必要で、JiuwenSwarmは確認した設定テンプレートでは無効 |
+| **仮想マシン** | MagenticLite, Osaurus | コードを別のLinux VMで実行: QEMU（Quicksand）またはApple Containerization |
+| **サーバー側の認可** | Cloudflare OS, nod | すべての外部操作がモデルの外にあるポリシー層を通る。Cloudflare OSは結果をシミュレートして承認をキューに溜め、nodは操作をユーザー自身の言葉と照合する |
 
 ### チャネル対応状況
 
-| ティア | 数 | フレームワーク |
-|---|---|---|
+| チャネル数 | フレームワーク |
+|---|---|
 | **40+** | OpenFang |
 | **22+** | OpenClaw |
-| **14-29** | AstrBot, MicroClaw, NullClaw, Hermes Agent, PicoClaw, ZeroClaw (ソース監査で29) |
-| **5-13** | nanobot, ZeptoClaw, Moltis, OpenCrabs, NanoClaw, ClawDroid, DroidClaw, FastClaw |
-| **1-4** | SupaClaw, Autobot, TinyClaw, BabyClaw, MimiClaw (Telegram + WebSocket) |
+| **14-29** | AstrBot, MicroClaw, NullClaw, Hermes Agent, PicoClaw, ZeroClaw (ソース監査で29), QwenPaw (18), OpenHuman (14) |
+| **5-13** | nanobot, ZeptoClaw, Moltis, OpenCrabs, NanoClaw, ClawDroid, DroidClaw, FastClaw, CowAgent, Octop (12), DeerFlow (9), JiuwenSwarm (9), LobsterAI (8), Osaurus (7) |
+| **1-4** | SupaClaw, Autobot, TinyClaw, BabyClaw, MimiClaw (Telegram + WebSocket), nod (Telegram + WhatsApp), goose (Telegram) |
 
 ### LLM プロバイダー戦略
 
@@ -520,8 +750,10 @@
 | **ネイティブ＋互換混合** | ZeptoClaw (リポジトリにより9-16), OpenFang (26-27), AstrBot (10+) | コアプロバイダーはネイティブ、残りはOpenAI互換API経由 |
 | **フォールバック付きマルチプロバイダー** | OpenCrabs | 優先順位: Anthropic → OpenAI → GitHub → Gemini → OpenRouter → その他 |
 | **Claude主体＋互換** | NanoClaw | Claude Agent SDKが主体、Ollama、Together AI、Fireworks、Anthropic互換エンドポイントもサポート |
-| **LiteLLM 抽象化** | TrinityClaw | Python LiteLLMによるマルチプロバイダールーティング |
+| **LiteLLM 抽象化** | TrinityClaw, Agent Zero | Python LiteLLMによるマルチプロバイダールーティング |
 | **Vercel AI SDK** | SupaClaw | Vercel経由のTypeScriptマルチプロバイダー |
+| **組み込みのローカルモデル** | Osaurus (MLX), goose (プロセス内), QwenPaw (独自のQwenPaw-Flashモデル) | 推論はアプリ内またはそのすぐ隣で実行され、クラウドプロバイダーは任意 |
+| **OpenAI互換エンドポイント** | MagenticLite | 計画用モデルとブラウザ用モデルに別々のエンドポイントを指定 |
 
 ### メモリと学習
 
@@ -533,6 +765,8 @@
 | **パーソナリティ進化** | BabyClaw, HermitClaw | cronがアイデンティティを書き換え、階層的省察 |
 | **Dream/統合** | OpenClaw, nanobot | Grounded REMバックフィル、二段階Dreamメモリ |
 | **ベクトル＋FTSハイブリッド** | NullClaw, Moltis, OpenCrabs | SQLite FTS5＋ベクトルエンベディング |
+| **根拠に基づくスキル更新** | CowAgent, JiuwenSwarm, nod | 実タスクの結果をもとにスキルや保存済みの手順を改訂。CowAgentは先にスナップショットを取るため元に戻せる |
+| **Markdownナレッジベース** | QwenPaw, CowAgent | 会話を、相互リンクされ人が編集できるMarkdownに整理 |
 | **静的スキル** | その他すべて | 人間が作成、エージェントが実行 |
 
 ### デプロイ先
@@ -545,10 +779,13 @@
 | **$5 VPS** | Hermes (Modalハイバネーション), NullClaw, Autobot |
 | **Docker** | ほぼ全て (OpenClaw, NanoClaw, Moltis, ZeptoClaw...) |
 | **サーバーレス / クラウドワークスペース** | Hermes (Modalサーバーレス, Daytonaワークスペース), SupaClaw (Supabase Edge) |
-| **エンタープライズサンドボックス** | NemoClaw (OpenClawをNVIDIA OpenShellでラップ) |
+| **エンタープライズサンドボックス** | NemoClaw (OpenClawをNVIDIA OpenShellでラップ), OpenShell (任意のエージェントをラップ) |
 | **HPCクラスター** | Hermes (Singularity) |
-| **デスクトップネイティブ** | OpenClaw (macOS/iOS/Android), OpenFang (Tauri) |
+| **デスクトップネイティブ** | OpenClaw (macOS/iOS/Android), OpenFang (Tauri), OpenHuman (Tauri), goose, LobsterAI, nod, Osaurus (macOS専用) |
 | **サーバーレス (Supabase)** | SupaClaw (Edge Functions + pg_cron, 管理用ダッシュボード) |
+| **Cloudflare Workers** | moltworker (SandboxコンテナでOpenClawを実行), Cloudflare OS |
+| **Kubernetes** | DeerFlow (サンドボックスPod), OpenShell (Helm), Octop (Helm) |
+| **スマートフォンから遠隔操作** | LobsterAI (iOS, Android, HarmonyOS), CowAgent (同じプラットフォーム、公開ベータ) |
 
 ---
 
@@ -556,33 +793,48 @@
 
 GitHubスター順（各エントリ上部のバッジはリアルタイム、以下のテーブルはリファレンス用スナップショット）。
 
-| # | プロジェクト | 言語 | カテゴリ | スター数 (2026年4月) |
+| # | プロジェクト | 言語 | カテゴリ | スター数 (2026年12月) |
 |---|---------|------|----------|-------------------|
-| 1 | [OpenClaw](https://github.com/openclaw/openclaw) | TypeScript | フルプラットフォーム | ~354K |
-| 2 | [Hermes Agent](https://github.com/NousResearch/hermes-agent) | Python | 自己改善型 | ~52K |
-| 3 | [nanobot](https://github.com/HKUDS/nanobot) | Python | 軽量 | ~39K |
-| 4 | [ZeroClaw](https://github.com/zeroclaw-labs/zeroclaw) | Rust | Rust ネイティブ | ~30K |
-| 5 | [AstrBot](https://github.com/AstrBotDevs/AstrBot) | Python | IMチャットボット | ~30K |
-| 6 | [PicoClaw](https://github.com/sipeed/picoclaw) | Go | 組み込み | ~28K |
-| 7 | [NanoClaw](https://github.com/qwibitai/nanoclaw) | TypeScript | 軽量 | ~27K |
-| 8 | [NemoClaw](https://github.com/NVIDIA/NemoClaw) | TypeScript | セキュリティハーネス | ~19K |
-| 9 | [OpenFang](https://github.com/RightNow-AI/openfang) | Rust | Agent OS | ~17K |
-| 9 | [IronClaw](https://github.com/nearai/ironclaw) | Rust | プライバシー最優先 | ~12K |
-| 10 | [NullClaw](https://github.com/nullclaw/nullclaw) | Zig | 組み込み | ~7K |
-| 11 | [MimiClaw](https://github.com/memovai/mimiclaw) | C | ベアメタル | ~5K |
-| 12 | [TinyAGI](https://github.com/TinyAGI/tinyagi) | TypeScript | マルチエージェント | ~4K |
-| 13 | [Moltis](https://github.com/moltis-org/moltis) | Rust | 監査重視 | ~3K |
-| 14 | [DroidClaw](https://github.com/unitedbyai/droidclaw) | TypeScript | モバイル | ~1K |
-| 15 | [MicroClaw](https://github.com/microclaw/microclaw) | Rust | マルチチャネル | ~641 |
-| 16 | [OpenCrabs](https://github.com/adolfousier/opencrabs) | Rust | 自己書き換え型 | ~626 |
-| 17 | [ZeptoClaw](https://github.com/qhkm/zeptoclaw) | Rust | セキュリティ最優先 | ~587 |
-| 18 | [FastClaw](https://github.com/fastclaw-ai/fastclaw) | Go | ゼロ依存 | ~539 |
-| 18 | [HermitClaw](https://github.com/brendanhogan/hermitclaw) | Python | 自律型生命体 | ~319 |
-| 19 | [Autobot](https://github.com/crystal-autobot/autobot) | Crystal | 高効率 | ~70 |
-| 20 | [SupaClaw](https://github.com/vincenzodomina/supaclaw) | TypeScript | サーバーレス | ~58 |
-| 21 | [BabyClaw](https://github.com/yogesharc/babyclaw) | JavaScript | ミニマル | ~15 |
-| 22 | [ClawDroid](https://github.com/KarakuriAgent/clawdroid) | Go/Kotlin | Android | ~10 |
-| 23 | [TrinityClaw](https://github.com/TrinityClaw/trinity-claw) | Python | 動的スキル | ~5 |
+| 1 | [OpenClaw](https://github.com/openclaw/openclaw) | TypeScript | フルプラットフォーム | ~397K |
+| 2 | [Hermes Agent](https://github.com/NousResearch/hermes-agent) | Python | 自己改善型 | ~276K |
+| 3 | [DeerFlow](https://github.com/bytedance/deer-flow) | Python | スーパーエージェントハーネス | ~87K |
+| 4 | [goose](https://github.com/aaif-goose/goose) | Rust | デスクトップ / 組み込み可能 | ~58K |
+| 5 | [nanobot](https://github.com/HKUDS/nanobot) | Python | 軽量 | ~51K |
+| 6 | [AstrBot](https://github.com/AstrBotDevs/AstrBot) | Python | IMチャットボット | ~49K |
+| 7 | [CowAgent](https://github.com/zhayujie/CowAgent) | Python | 自己改善型 | ~48K |
+| 8 | [OpenHuman](https://github.com/tinyhumansai/openhuman) | Rust | 組み込み用ハーネス | ~43K |
+| 9 | [QwenPaw](https://github.com/agentscope-ai/QwenPaw) | Python | マルチチャネルアシスタント | ~39K |
+| 10 | [ZeroClaw](https://github.com/zeroclaw-labs/zeroclaw) | Rust | Rust ネイティブ | ~34K |
+| 11 | [NanoClaw](https://github.com/qwibitai/nanoclaw) | TypeScript | 軽量 | ~31K |
+| 12 | [PicoClaw](https://github.com/sipeed/picoclaw) | Go | 組み込み | ~30K |
+| 13 | [NemoClaw](https://github.com/NVIDIA/NemoClaw) | TypeScript | セキュリティハーネス | ~23K |
+| 14 | [OpenShell](https://github.com/ai-openshell/openshell) | Rust | エージェント用サンドボックス | ~23K |
+| 15 | [Agent Zero](https://github.com/agent0ai/agent-zero) | Python | Linuxコンピューター提供 | ~20K |
+| 16 | [OpenFang](https://github.com/RightNow-AI/openfang) (アーカイブ済み) | Rust | Agent OS | ~18K |
+| 17 | [Octop](https://github.com/TencentCloud/Octop) | Python | マルチユーザー | ~14K |
+| 18 | [IronClaw](https://github.com/nearai/ironclaw) | Rust | プライバシー最優先 | ~13K |
+| 19 | [Cloudflare OS](https://github.com/cloudflare/cloudflare-os) | TypeScript | ケイパビリティ型セキュリティ | ~12K |
+| 20 | [MagenticLite (Magentic-UI)](https://github.com/microsoft/magentic-ui) | Python | 小型モデル | ~10K |
+| 21 | [moltworker](https://github.com/cloudflare/moltworker) | TypeScript | OpenClawホスティング | ~9.9K |
+| 22 | [Osaurus](https://github.com/osaurus-ai/osaurus) | Swift | macOSネイティブ | ~8.3K |
+| 23 | [NullClaw](https://github.com/nullclaw/nullclaw) | Zig | 組み込み | ~8.3K |
+| 24 | [nod](https://github.com/n8n-io/nod) | TypeScript | 用事代行 | ~8.0K |
+| 25 | [LobsterAI](https://github.com/netease-youdao/LobsterAI) | TypeScript | デスクトップ + モバイル | ~6.9K |
+| 26 | [JiuwenSwarm](https://github.com/openJiuwen-ai/jiuwenswarm) | Python | 分散スウォーム | ~6.5K |
+| 27 | [MimiClaw](https://github.com/memovai/mimiclaw) | C | ベアメタル | ~5.9K |
+| 28 | [TinyAGI](https://github.com/TinyAGI/tinyagi) | TypeScript | マルチエージェント | ~3.6K |
+| 29 | [Moltis](https://github.com/moltis-org/moltis) | Rust | 監査重視 | ~3.0K |
+| 30 | [DroidClaw](https://github.com/unitedbyai/droidclaw) | TypeScript | モバイル | ~1.6K |
+| 31 | [FastClaw](https://github.com/fastclaw-ai/fastclaw) | Go | ゼロ依存 | ~1.4K |
+| 32 | [OpenCrabs](https://github.com/opencrabs/opencrabs) | Rust | 自己書き換え型 | ~1.1K |
+| 33 | [MicroClaw](https://github.com/microclaw/microclaw) | Rust | マルチチャネル | ~761 |
+| 34 | [ZeptoClaw](https://github.com/qhkm/zeptoclaw) | Rust | セキュリティ最優先 | ~657 |
+| 35 | [HermitClaw](https://github.com/brendanhogan/hermitclaw) | Python | 自律型生命体 | ~328 |
+| 36 | [SupaClaw](https://github.com/vincenzodomina/supaclaw) | TypeScript | サーバーレス | ~62 |
+| 37 | [Autobot](https://github.com/crystal-autobot/autobot) | Crystal | 高効率 | ~47 |
+| 38 | [ClawDroid](https://github.com/KarakuriAgent/clawdroid) | Go/Kotlin | Android | ~33 |
+| 39 | [BabyClaw](https://github.com/yogesharc/babyclaw) | JavaScript | ミニマル | ~16 |
+| 40 | [TrinityClaw](https://github.com/TrinityClaw/trinity-claw) | Python | 動的スキル | ~12 |
 
 ---
 
@@ -616,7 +868,19 @@ GitHubスター順（各エントリ上部のバッジはリアルタイム、�
 → **ClawDroid**（ネイティブAPK）または **DroidClaw**（ADB自動化）
 
 ### 「中国系プラットフォームのサポートが必要」
-→ **AstrBot**（QQ、WeChat、DingTalk、Feishu）または **MicroClaw**（中国系を含む14以上）
+→ **AstrBot**（QQ、WeChat、DingTalk、Feishu）または **MicroClaw**（中国系を含む14以上）、**QwenPaw**（チャネルプラグイン18個、Apache-2.0）
+
+### 「大手企業や財団が支えるプロジェクトがいい」
+→ **goose**（Linux Foundation）、**OpenShell**（CNCF）、**DeerFlow**（ByteDance）、**QwenPaw**（Alibaba）
+
+### 「チャットボットではなくデスクトップアプリが欲しい」
+→ **goose**（クロスプラットフォーム）、**LobsterAI**（Office作業とスマートフォン操作）、**Osaurus**（Mac、オフライン）
+
+### 「すでにエージェントがあり、安全に動かす場所が必要」
+→ **OpenShell**（サンドボックスと外向き通信ポリシー）または **moltworker**（Cloudflare上のOpenClaw、実験的）
+
+### 「複数人で共有したい」
+→ **Octop**（家庭や小規模チーム）または **Cloudflare OS**（会社全体）
 
 ---
 
@@ -632,4 +896,4 @@ GitHubスター順（各エントリ上部のバッジはリアルタイム、�
 
 ---
 
-*最終更新: 2026年4月11日*
+*最終更新: 2026年12月24日*
